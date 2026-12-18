@@ -31,7 +31,7 @@ export class Placer {
   data() { return this.items.map(({ id, x, z, r, s, v }) => ({ id, x: +x.toFixed(3), z: +z.toFixed(3), r: +r.toFixed(3), s: +s.toFixed(3), v })); }
   snap() { this.hist.push({ i: this.data(), k: this.sand.strokes.slice() }); if (this.hist.length > 60) this.hist.shift(); }
   undo() { const h = this.hist.pop(); if (!h) return false; this.sand.strokes = h.k; if (JSON.stringify(h.i) !== JSON.stringify(this.data())) this.load(h.i); else this.sand.redraw(); this.save(); return true; }
-  save() { store.set(this.key, { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, rings: this.rings }); this.onChange?.(); }
+  save() { this.ok = store.set(this.key, { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, rings: this.rings }); this.onChange?.(); }
   restore() { const d = store.get(this.key); if (d?.items) { this.sand.strokes = d.strokes || []; this.sand.pattern = d.pat ?? this.sand.pattern; this.rings = d.rings ?? true; this.load(d.items); return true; } this.load(this.defaults); return false; }
   reset() { this.snap(); this.sand.strokes = []; this.load(this.defaults); this.save(); }
   ring() { const sp = this.sand.spacing, C = this.items.filter(i => this.rings && CAT[i.id].ring).sort((a, b) => b.s - a.s).map(i => { const r = CAT[i.id].r * i.s; return [i.x, i.z, r, clamp(Math.round(r * 1.1 / sp + 2), 2, 5) * sp]; }); this.sand.setCircles([...this.staticRings, ...C]); }

@@ -120,7 +120,7 @@ export function lathe(pts, seg = 48) { return new THREE.LatheGeometry(pts.map(p 
 export function tube(pts, r, seg = 24, rs = 8) { const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p))); return new THREE.TubeGeometry(c, seg, r, rs, false); }
 export const store = {
   get(k, d) { try { const v = localStorage.getItem('kantei.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('kantei.' + k, JSON.stringify(v)); } catch { } },
+  set(k, v) { try { localStorage.setItem('kantei.' + k, JSON.stringify(v)); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem('kantei.' + k); } catch { } },
 };
 
