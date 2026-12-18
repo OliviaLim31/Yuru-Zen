@@ -85,7 +85,7 @@ export class Gfx {
     u(this.mComp, { ...D, tColor: this.rt.texture, tAO: this.rtA.texture, camW: cam.matrixWorld, ao: ao ? .85 : 0, mist: this.mist, fogD: this.fogD, time }); this.mComp.uniforms.pxA.value.set(2 / this.W, 2 / this.H); this.pass(this.mComp, this.rtC);
     let src = this.rtC; this.bl.forEach((t, i) => { u(this.mDown, { t: src.texture, first: i ? 0 : 1 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, t); src = t; });
     for (let i = this.bl.length - 1; i > 0; i--) { u(this.mUp, { t: this.bl[i].texture }); this.mUp.uniforms.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
-    u(this.mFin, { ...D, t: this.rtC.texture, tB: this.bl[0].texture, focus: this.focus, apert: this.quality > 0 ? this.aperture : 0, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
+    u(this.mFin, { ...D, t: this.rtC.texture, tB: this.bl[0].texture, focus: this.focus, apert: this.quality > 0 && this.dof !== false ? this.aperture : 0, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
     this.pass(this.mFin, null); r.autoClear = au;
   }
 }

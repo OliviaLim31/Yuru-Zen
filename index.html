@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ゆる禅 Y U R U　Z E N</title>
-<meta name="claude:search" content="YURU ZEN (ゆる禅), an interactive 3D Japanese zen garden to unwind in. Rake the gravel, arrange rocks, cherry trees, lanterns and a Buddha, whisk matcha in a tea room, wave or throw a folding fan, and build a desk-size sand tray step by step. It opens on a dark shoji screen beside a sunlit autumn garden with maple leaves falling. Day turns to lantern-lit night, with generative koto and shakuhachi music and polaroid photos on the C key. A calm relaxation game.">
+<meta name="claude:search" content="YURU ZEN (ゆる禅), an interactive 3D Japanese zen garden to unwind in. Rake the gravel, arrange rocks, cherry trees, lanterns and a Buddha, whisk matcha in a tea room, wave or throw a folding fan, and build a desk-size sand tray step by step. It opens on a dark shoji screen beside a sunlit autumn garden with maple leaves falling. Day turns to lantern-lit night, with generative koto, piano or music box sound, a settings sheet, and polaroid photos on the C key. A calm relaxation game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Long+Cang&family=Noto+Serif+SC:wght@400;600&family=Yuji+Syuku&display=swap">
@@ -22,7 +22,7 @@
     <button id="enter" disabled><span id="load">正在醒来</span><em id="pct"></em><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M1 6h31.5L26 1"/></svg></button>
     <p id="ears"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12V8.2a6 6 0 0 1 12 0V12M2 9.4h1.2a1.2 1.2 0 0 1 1.2 1.2v2.2a1.2 1.2 0 0 1-1.2 1.2A1.2 1.2 0 0 1 2 12.8zM14 9.4h-1.2a1.2 1.2 0 0 0-1.2 1.2v2.2a1.2 1.2 0 0 0 1.2 1.2 1.2 1.2 0 0 0 1.2-1.2z"/></svg>戴上耳机，听庭中四时</p>
   </div>
-  <div id="gbtn"><button id="gsnd" aria-label="音乐" aria-pressed="true"><svg viewBox="0 0 44 44"><path d="M14 19.5v5M18 16.5v11M22 14v16M26 17.5v9M30 19.5v5"/></svg></button><button id="gfull" aria-label="全屏"><svg viewBox="0 0 44 44"><path d="M14.5 19v-4.5H19M25 14.5h4.500V19M29.500 25v4.500H25M19 29.500h-4.500V25"/></svg></button></div>
+  <div id="gbtn"><button id="gset" aria-label="设置"><svg viewBox="-10 -10 44 44"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg></button><button id="gsnd" aria-label="音乐" aria-pressed="true"><svg viewBox="0 0 44 44"><path d="M14 19.5v5M18 16.5v11M22 14v16M26 17.5v9M30 19.5v5"/></svg></button><button id="gfull" aria-label="全屏"><svg viewBox="0 0 44 44"><path d="M14.5 19v-4.5H19M25 14.5h4.500V19M29.500 25v4.500H25M19 29.500h-4.500V25"/></svg></button></div>
 </div>
 
 <div id="hud" hidden>
@@ -37,8 +37,10 @@
     <div id="tools">
       <button id="flow" aria-pressed="false" title="让时间自己走"><svg viewBox="0 0 24 24"><path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 8s-8 3-8 8M16 4c0 5-8 6-8 8s8 3 8 8"/></svg><span>流转</span></button>
       <button id="snd" aria-pressed="true" title="音乐开关（M）"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span>声音</span></button>
+      <button id="set" title="设置"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg><span>设置</span></button>
       <button id="album" title="相册"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17"/><rect x="6.5" y="6" width="11" height="9"/></svg><span>相册</span></button>
       <button id="cap" title="拍立得（C）"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="12" cy="11.5" r="3.6"/><path d="M6 16.5h12"/></svg><span>拍照 C</span></button>
+      <button id="home" title="回到首页"><svg viewBox="0 0 24 24"><path d="M3 6c6 1.600 12 1.600 18 0M5 10.500h14M7.500 7.200V20M16.500 7.200V20"/></svg><span>首页</span></button>
     </div>
     <claude-share></claude-share>
   </div>
@@ -52,6 +54,7 @@
 <div id="flash"></div>
 <div id="photo" hidden></div>
 <div id="wall" hidden><header><h2>相册</h2><button id="wallx">收起</button></header><div id="prints"></div></div>
+<div id="opts" hidden></div>
 <script src="js/leaves.js"></script>
 <script type="module" src="js/main.js"></script>
 <script>addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')document.getElementById('load').textContent='没有载入成功，请检查网络后刷新'},true)</script>
