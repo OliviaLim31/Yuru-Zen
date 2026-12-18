@@ -22,7 +22,7 @@ export class Settings {
     this.draw();
   }
   set(k, v) { this.v[k] = v; store.set('settings', this.v); this.on(k, v); this.draw(); }
-  draw() { for (const b of this.el.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(this.v[b.dataset.k]) === b.dataset.v); for (const i of this.el.querySelectorAll('input')) { const v = this.v[i.dataset.k]; i.value = v; i.style.setProperty('--f', v + '%'); i.nextElementSibling.textContent = v; } }
+  draw() { for (const b of this.el.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(this.v[b.dataset.k]) === b.dataset.v); for (const i of this.el.querySelectorAll('input[data-k]')) { const v = this.v[i.dataset.k]; i.value = v; i.style.setProperty('--f', v + '%'); i.nextElementSibling.textContent = v; } }
   open() { this.back = document.activeElement; this.draw(); this.el.hidden = false; this.el.querySelector('.body').scrollTop = 0; this.el.querySelector('#o-x').focus({ preventScroll: true }); }
   close() { this.el.hidden = true; this.back?.focus?.({ preventScroll: true }); this.back?.blur?.(); }
   get shown() { return !this.el.hidden; }

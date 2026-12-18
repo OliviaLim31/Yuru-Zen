@@ -33,10 +33,6 @@
     <button data-go="study"><b>室</b><i>房间</i></button>
   </nav>
   <div id="side"><button id="album" title="相册" aria-label="相册"><span class="crest" lang="ja" aria-hidden="true">帖</span></button><button id="set" title="设置" aria-label="设置"><span class="crest" lang="ja" aria-hidden="true">設</span></button></div>
-  <div id="time" role="group" aria-label="时间">
-    <label class="slide" title="拖动改变时辰"><input type="range" id="t-hour" min="0" max="24" step="0.0833" aria-label="时辰"><output id="t-ho" for="t-hour"></output></label>
-    <label class="slide" title="日夜自己流转的快慢，最左边是停住"><input type="range" id="t-pace" min="0" max="7" step="1" aria-label="日夜流转的快慢"><output id="t-po" for="t-pace"></output></label>
-  </div>
   <div id="spot"></div>
   <div id="foot"><p id="hint" role="status" hidden></p><div id="panel"></div></div>
 </div>
@@ -57,6 +53,10 @@
     <button id="snd" aria-pressed="true" title="音乐开关（M）"><span class="crest mute" lang="ja" aria-hidden="true">音</span><span>声音</span></button>
     <button id="cap" title="拍立得（C）"><span class="crest" lang="ja" aria-hidden="true">写</span><span>拍照 C</span></button>
     <button id="home" title="回到首页"><span class="crest" lang="ja" aria-hidden="true">門</span><span>首页</span></button>
+  </div>
+  <div id="time" role="group" aria-label="时间">
+    <label class="slide" title="拖动改变时辰"><span>时辰</span><input type="range" id="t-hour" min="0" max="24" step="0.0833" aria-label="时辰"><output id="t-ho" for="t-hour"></output></label>
+    <label class="slide" title="日夜自己流转的快慢，最左边是停住"><span>日夜流转</span><input type="range" id="t-pace" min="0" max="7" step="1" aria-label="日夜流转的快慢"><output id="t-po" for="t-pace"></output></label>
   </div>
 </div></div>
 <script src="js/leaves.js"></script>
