@@ -16,6 +16,7 @@ button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:2px
 #gate .name{position:absolute;right:max(9vw,28px);top:50%;transform:translateY(-50%);writing-mode:vertical-rl;display:flex;flex-direction:column;gap:18px;white-space:nowrap;transition:opacity .8s}
 #gate h1{font:400 clamp(44px,6.4vw,84px)/1.05 var(--kan);letter-spacing:.12em;margin:0}
 #gate p{margin:0;padding-top:.6em;font-size:16px;letter-spacing:.22em;color:#55514b}
+#gate .ro{text-orientation:upright;font-size:clamp(15px,1.5vw,20px);line-height:1;letter-spacing:0;word-spacing:-.16em;color:var(--sumi)}#gate .ro span+span{margin-inline-start:.9em}
 #enter{position:absolute;left:50%;bottom:max(7vh,36px);transform:translateX(-50%);min-width:150px;height:52px;font-size:17px;letter-spacing:.2em;text-indent:.2em;transition:opacity .6s;border-bottom:1px solid transparent}
 #enter:not(:disabled){border-color:var(--shu)}#enter:disabled{cursor:default;color:#6d6963}
 #gate.go .name,#gate.go #enter{opacity:0}
@@ -82,7 +83,7 @@ claude-share{pointer-events:auto;margin-top:6px;--claude-color:#fff;--claude-bac
  #tags{gap:4px}#tags button{width:40px;height:80px;--s:18px}#tags [aria-current]{--s:34px}#tags b{font-size:26px;margin-top:8px}#tags i{display:none}
  #side{right:8px;transform:scale(.8);transform-origin:100% 0}
  .bar{padding:6px}.bar button{padding:0 11px}.things button{width:70px;padding:2px 2px 6px}.things img{width:60px;height:60px}
- #gate .name{right:auto;left:50%;top:5%;transform:translateX(-50%)}#gate .name{gap:10px}#gate p{font-size:14px;letter-spacing:.14em}
+ #gate .name{right:auto;left:50%;top:5%;transform:translateX(-50%)}#gate .name{gap:10px}#gate p{font-size:14px;letter-spacing:.14em}#gate .ro{font-size:13px;letter-spacing:0;word-spacing:-.5em}
  #hint{font-size:15px}.sheet .head{flex-wrap:wrap;justify-content:flex-end}.sheet .head .steps{flex:1 0 100%;justify-content:space-between}.sheet .steps button span{display:none}.sheet .steps button b{margin:0}.steps [aria-pressed=true]::after{left:11px!important;right:11px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}#verse{animation:none!important}}
