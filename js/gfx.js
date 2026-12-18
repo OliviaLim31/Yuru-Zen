@@ -45,18 +45,22 @@ export class Gfx {
     this.mUp = M(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,vUv).rgb*.25;
       c+=(texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.125+(texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb)*.0625; gl_FragColor=vec4(c,1.); }`, { t: null, px: new THREE.Vector2() });
     this.mUp.blending = THREE.CustomBlending; this.mUp.blendSrc = THREE.OneFactor; this.mUp.blendDst = THREE.OneFactor; this.mUp.transparent = true;
-    this.mFin = M(`varying vec2 vUv; uniform sampler2D t,tB; uniform vec2 res; uniform float expo,time,warm,sat,bloom,fade,aspect; ${DEPTH}
+    this.mFin = M(`varying vec2 vUv; uniform sampler2D t,tB; uniform vec2 res; uniform float expo,time,warm,sat,bloom,fade,aspect,wet; uniform sampler2D tG; uniform vec4 rip; ${DEPTH}
       vec3 tm(vec3 x){ // filmic curve with a soft shoulder, hue kept by mixing per-channel and luminance response
         x*=.74; vec3 a=(x*(2.35*x+.05))/(x*(2.2*x+.62)+.14); float l=dot(x,vec3(.2126,.7152,.0722)); float b=(l*(2.35*l+.05))/(l*(2.2*l+.62)+.14); vec3 k=x*(b/max(l,1e-4)); return clamp(mix(a,min(k,vec3(1.)),.35),0.,1.); }
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){ vec2 uv=vUv; vec3 c=texture2D(t,uv).rgb;
+      void main(){ vec2 uv=vUv,q=vec2(0.); float x=0.,s=0.;
+        // ripple: rings run out from rip.xy, rip.z is how far the first has come (in screen heights), rip.w how high they still stand
+        if(wet>.5){ vec2 d=(uv-rip.xy)*vec2(aspect,1.); float l=length(d); q=d/max(l,1e-4); x=rip.z-l; s=sin(x*50.)*smoothstep(0.,.05,x)*exp(-max(x,0.)*1.25)*rip.w*smoothstep(0.,.03,l); uv=clamp(uv-q*s*.017/vec2(aspect,1.),.0005,.9995); }
+        vec3 c=texture2D(t,uv).rgb;
         c+=texture2D(tB,uv).rgb*bloom; c*=expo;
         float v=length((uv-.5)*vec2(1.05,.95)); c*=1.-smoothstep(.35,.95,v)*.32;
         c=mix(c,c*vec3(1.08,1.,.86),warm); c=tm(c);
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); c=mix(c,c*c*(3.-2.*c),.42); c+=vec3(.006,.005,.009)*(1.-l);
         c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
+        if(wet>.5){ c=mix(texture2D(tG,uv).rgb,c,smoothstep(.05,.24,x+.04*sin(x*50.))); float li=dot(q,vec2(-.5,.86))*s; c+=vec3(1.,.97,.9)*max(li,0.)*.34-max(-li,0.)*.2+s*.07; }
         c+=(h(gl_FragCoord.xy+fract(time)*61.)-.5)*.018; c=mix(c,vec3(.965,.962,.95),fade);
-        gl_FragColor=vec4(c,1.); }`, { t: null, tB: null, tDepth: null, near: .1, far: 100, invProj: null, res: new THREE.Vector2(), expo: 1, time: 0, warm: 0, sat: 1, bloom: .5, fade: 0, aspect: 1 });
+        gl_FragColor=vec4(c,1.); }`, { t: null, tB: null, tDepth: null, near: .1, far: 100, invProj: null, res: new THREE.Vector2(), expo: 1, time: 0, warm: 0, sat: 1, bloom: .5, fade: 0, aspect: 1, tG: null, wet: 0, rip: new THREE.Vector4() });
     this.resize();
   }
   resize(w = innerWidth, h = innerHeight) {
@@ -82,7 +86,8 @@ export class Gfx {
     u(this.mComp, { ...D, tColor: this.rt.texture, tAO: this.rtA.texture, camW: cam.matrixWorld, ao: ao ? .85 : 0, mist: this.mist, fogD: this.fogD, time }); this.mComp.uniforms.pxA.value.set(2 / this.W, 2 / this.H); this.pass(this.mComp, this.rtC);
     let src = this.rtC; this.bl.forEach((t, i) => { u(this.mDown, { t: src.texture, first: i ? 0 : 1 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, t); src = t; });
     for (let i = this.bl.length - 1; i > 0; i--) { u(this.mUp, { t: this.bl[i].texture }); this.mUp.uniforms.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
-    u(this.mFin, { ...D, t: this.rtC.texture, tB: this.bl[0].texture, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
+    const w = this.ripple; if (w) this.mFin.uniforms.rip.value.set(w.x, w.y, w.r, w.a);
+    u(this.mFin, { wet: w ? 1 : 0, tG: w ? w.tex : null, ...D, t: this.rtC.texture, tB: this.bl[0].texture, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
     this.pass(this.mFin, null); r.autoClear = au;
   }
 }

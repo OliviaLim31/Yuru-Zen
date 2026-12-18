@@ -25,7 +25,8 @@ button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:2px
 #gbtn{position:absolute;right:calc(44 * var(--u));top:calc(32 * var(--u));display:flex;gap:calc(8 * var(--u))}#gbtn button{display:block}#gbtn .crest{width:max(52px,58 * var(--u));height:max(52px,58 * var(--u));font-size:max(19px,21 * var(--u))}
 #gate h1,#enter,#ears,#gbtn{transition:opacity .7s,background .5s}#gate.go h1,#gate.go #enter,#gate.go #ears,#gate.go #gbtn{opacity:0;pointer-events:none}
 #gate.go #door{transform:translateX(-104%);transition:transform 2.8s cubic-bezier(.55,.02,.3,1) .25s}#gate.go #scene,#gate.go #leaves{transition:transform 2.8s cubic-bezier(.55,.02,.3,1) .25s,opacity 1.7s ease 1.8s;opacity:0}#gate.go #scene{transform:scale(var(--k,1.5))}#gate.go{background:none;pointer-events:none}
-
+/* ripple: the picture now lives in the canvas below, only the words are left to fade */
+#gate.rip #scene,#gate.rip #leaves,#gate.rip #door{visibility:hidden}#gate.rip h1,#gate.rip #enter,#gate.rip #ears{visibility:visible;transition:opacity .45s}#gate.rip #door{transform:none;transition:none}
 #gate.back{background:none;pointer-events:none}#gate.back #door{transition:transform 2.4s cubic-bezier(.4,.05,.25,1) .4s}#gate.back #scene{transition:transform 2.4s cubic-bezier(.4,.05,.25,1) .4s,opacity 1s ease}#gate.back #leaves{transition:opacity 1.6s ease .8s}#gate.back h1,#gate.back #enter,#gate.back #ears,#gate.back #gbtn{transition:opacity .9s ease 2s}
 
 /* settings: a washi sheet from the right, plain bars with a grey dot */
