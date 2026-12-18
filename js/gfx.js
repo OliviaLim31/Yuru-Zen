@@ -67,7 +67,7 @@ export class Gfx {
     const W = Math.max(2, Math.floor(w * this.scale)), H = Math.max(2, Math.floor(h * this.scale)); this.W = W; this.H = H;
     for (const t of this.targets || []) { t.depthTexture?.dispose(); t.dispose(); }
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.quality > 0 ? 4 : 0 }); this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+    this.rt = new THREE.WebGLRenderTarget(W, H, { ...o, samples: this.quality > 0 ? 4 : 2 }); this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
     this.rtC = new THREE.WebGLRenderTarget(W, H, { ...o, depthBuffer: false });
     this.rtA = new THREE.WebGLRenderTarget(W >> 1, H >> 1, { depthBuffer: false });
     this.bl = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < 6 && a > 8 && b > 8; i++) { this.bl.push(new THREE.WebGLRenderTarget(a, b, { ...o, depthBuffer: false })); a >>= 1; b >>= 1; }
