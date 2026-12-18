@@ -1,7 +1,7 @@
 // One settings sheet, opened from the first page and from inside the garden.
 import { store } from './util.js';
 
-export const DEFAULTS = { tune: 'mix', master: 70, music: 70, amb: 70, fx: 70, water: 70, birds: 70, rain: 0, fire: 0, knock: 70, wind: 0, fall: 2, q: 'auto', sens: 50, flow: 0, stay: 2 };
+export const DEFAULTS = { tune: 'mix', master: 70, music: 70, amb: 70, fx: 70, water: 70, birds: 70, rain: 0, fire: 0, knock: 70, wind: 0, fall: 2, q: 'auto', sens: 50, flow: 0, day: 60 };
 const CHIPS = {
   tune: ['音乐', [['mix', '筝与钢琴'], ['piano', '钢琴'], ['koto', '筝'], ['box', '八音盒'], ['bowl', '颂钵'], ['none', '无']]],
   fall: ['落叶与花瓣', [[0, '无'], [1, '少'], [2, '适中'], [3, '多']]],
