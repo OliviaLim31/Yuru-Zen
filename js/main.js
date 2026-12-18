@@ -15,6 +15,7 @@ import { Fan, ARTS } from './fan.js';
 import { Audio } from './audio.js';
 import { Polaroid } from './polaroid.js';
 import { Settings } from './settings.js';
+import { isHex, paletteHtml, bindPalette } from './palette.js';
 
 const $ = i => document.getElementById(i), cv = $('view'), TEST = location.search.includes('test');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(pointer:coarse)').matches;
@@ -206,7 +207,17 @@ const ACT = {
   wood: v => { desk.set({ tray: v }); cfg(); audio.sfx('wood'); }, sand: v => { desk.set({ sand: v }); desk.fill = 0; cfg(); audio.sfx('sand'); }, shoot: () => shoot(),
   art: v => { fan.f.set(v); fan.art = v; audio.sfx('wood'); panel(); }, fold: () => { fan.want = fan.want ? 0 : 1; audio.sfx('fan'); panel(); }, fmode: v => { fan.setMode(v); fan.want = 1; fan.score = 0; go(v === 'throw' ? 'toss' : 'fan'); panel(); },
 };
-const cfg = () => { store.set('trayset', { shape: desk.shape, tray: desk.tray, sand: desk.sandCol }); panel(); };
+const keepTray = () => store.set('trayset', { shape: desk.shape, tray: desk.tray, sand: desk.sandCol, finish: desk.finish }), cfg = () => { keepTray(); panel(); };
+// colours of one's own for the tray and the sand
+const mine = { tray: [], sand: [], last: { tray: '#7d8f72', sand: '#c9d6cf' }, ...store.get('colours', {}) }, keepMine = () => store.set('colours', mine), nowCol = k => k === 'tray' ? desk.tray : desk.sandCol;
+Object.assign(ACT, {
+  mix: k => { desk.set({ [k]: mine.last[k] }); if (k === 'sand') { desk.fill = 0; audio.sfx('sand'); } else audio.sfx('wood'); cfg(); }, finish: v => { desk.set({ finish: v }); audio.sfx('wood'); cfg(); },
+  own: v => { const [k, c] = v.split('|'); mine.last[k] = c; keepMine(); ACT.mix(k); },
+  keep: k => { const c = nowCol(k), i = mine[k].indexOf(c); if (i >= 0) mine[k].splice(i, 1); else { mine[k].push(c); if (mine[k].length > 8) mine[k].shift(); } keepMine(); audio.sfx('wood'); panel(); },
+});
+const swatches = k => { const c = nowCol(k), own = isHex(c); return mine[k].map(q => btn('own', `<span class="swatch solo" style="background:${q}"></span>`, `${k}|${q}`, q === c, `aria-label="我的颜色 ${q}"`)).join('') + btn('mix', `<span class="swatch wheel"></span>调色盘`, k, own); };
+const mixer = k => { const c = nowCol(k); return isHex(c) ? paletteHtml(c, (k === 'tray' ? btn('finish', '木纹', 'wood', desk.finish !== 'lacquer') + btn('finish', '漆面', 'lacquer', desk.finish === 'lacquer') : '') + btn('keep', mine[k].includes(c) ? '移走这个颜色' : '存下这个颜色', k, undefined, 'id="keep"')) : ''; };
+const bindMixer = k => bindPalette(nowCol(k), c => { desk.set({ [k]: c }); $('keep').textContent = mine[k].includes(c) ? '移走这个颜色' : '存下这个颜色'; for (const b of document.querySelectorAll('[data-a=own]')) b.setAttribute('aria-pressed', b.dataset.v === k + '|' + c); }, c => { mine.last[k] = c; keepMine(); keepTray(); });
 $('foot').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; poke(); ACT[b.dataset.a](b.dataset.v); });
 $('tags').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) scenes(b.dataset.go); });
 $('knobs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const E = ed(), k = b.dataset.k; if (k === 'x') { E.remove(); audio.sfx('wood'); return; } E.snap(); k === 'l' ? E.turn(.26) : k === 'r' ? E.turn(-.26) : E.size(k === '+' ? 1.1 : .91); E.save(); gfx.renderer.shadowMap.needsUpdate = true; });
@@ -223,13 +234,13 @@ function panel() {
   else if (mode === 'tea') h = tea.step > 5 ? `<div class="bar row scroll">${btn('again', '再点一碗')}${btn('leave', '放下茶碗', undefined, undefined, 'class="go"')}</div>` : `<div class="bar row scroll steps">${tea.STEPS.map(([n], i) => `<button disabled aria-pressed="${i === tea.step}" style="${i === tea.step ? 'opacity:1' : i < tea.step ? 'opacity:.75' : ''}">${n}</button>`).join('')}<span class="sep"></span>${btn('leave', '起身')}</div>`;
   else if (mode === 'fan') h = `<div class="bar row scroll">${btn('fmode', '扇风', 'wave', fan.mode === 'wave')}${btn('fmode', '投扇兴', 'throw', fan.mode === 'throw')}<span class="sep"></span>${ARTS.map(a => btn('art', a, a, fan.art === a)).join('')}<span class="sep"></span>${fan.mode === 'wave' ? btn('fold', fan.want ? '合扇' : '展扇') : `<span class="lab">得点 ${fan.score || 0}</span>`}</div>`;
   else if (mode === 'tray') { const S = [['器', '选盘'], ['沙', '铺砂'], ['石', '置石'], ['景', '布景'], ['耙', '理纹'], ['赏', '静赏']]; const body = [
-    () => `<div class="row scroll" style="justify-content:flex-start">${btn('shape', '<span class="trayshape"></span>长方形', 'rect', desk.shape === 'rect')}${btn('shape', '<span class="trayshape round"></span>圆形', 'round', desk.shape === 'round')}<span class="sep"></span>${Object.entries(TRAYS).map(([n, c]) => btn('wood', `<span class="swatch" style="background:${c[0]}"></span>${n}`, n, desk.tray === n)).join('')}</div>`,
-    () => `<div class="row scroll" style="justify-content:flex-start">${Object.entries(SANDS).map(([n, c]) => btn('sand', `<span class="swatch" style="background:${c}"></span>${n}砂`, n, desk.sandCol === n)).join('')}</div>`,
+    () => `<div class="row scroll" style="justify-content:flex-start">${btn('shape', '<span class="trayshape"></span>长方形', 'rect', desk.shape === 'rect')}${btn('shape', '<span class="trayshape round"></span>圆形', 'round', desk.shape === 'round')}<span class="sep"></span>${Object.entries(TRAYS).map(([n, c]) => btn('wood', `<span class="swatch" style="background:${c[0]}"></span>${n}`, n, desk.tray === n)).join('')}${swatches('tray')}</div>${mixer('tray')}`,
+    () => `<div class="row scroll" style="justify-content:flex-start">${Object.entries(SANDS).map(([n, c]) => btn('sand', `<span class="swatch" style="background:${c}"></span>${n}砂`, n, desk.sandCol === n)).join('')}${swatches('sand')}</div>${mixer('sand')}`,
     () => things('stone'), () => `<div class="things">${['plant', 'charm'].map(g => things(g).replace(/^<div[^>]*>|<\/div>$/g, '')).join('')}</div>`,
     () => `<div class="row scroll" style="justify-content:flex-start">${DT.map(([n], i) => btn('tool', n, i, sel.d === i)).join('')}<span class="sep"></span><span class="lab">底纹</span>${[0, 1, 2, 3].map(i => btn('pat', PATS[i], i, dEdit.sand.pattern === i)).join('')}${btn('rings', '绕石水纹', undefined, dEdit.rings)}</div>`,
     () => `<div class="row scroll" style="justify-content:flex-start">${btn('shoot', '拍一张', undefined, undefined, 'class="go"')}${btn('add', '点一支莲香', 'incense')}${btn('clear', '清空重来')}${btn('reset', '换回样例')}</div>`][trayStep]();
-    h = `<div class="bar sheet"><div class="row head"><div class="row scroll steps">${S.map(([k, n], i) => btn('step', `<b>${k}</b><span>${n}</span>`, i, i === trayStep, `aria-label="${n}"`)).join('')}</div><div class="row">${btn('undo', '撤回')}${trayStep < 5 ? btn('step', '下一步', trayStep + 1, undefined, 'class="go"') : btn('leave', '离席', undefined, undefined, 'class="go"')}</div></div>${body}</div>`; hint(['先挑一个盘子：形状和颜色', '选砂，看它铺满盘底', '挑几颗石头放进去，拖动可以移动', '种树、摆桥、请一尊佛，点莲香有烟', '按住拖动耙出纹路，右键转动视角', '好了。静静看一会儿'][trayStep]); }
-  $('panel').innerHTML = h; const th = document.querySelector('.things'); if (th) th.scrollLeft = keep; for (const r of document.querySelectorAll('#panel .scroll')) { const q = r.querySelector('[aria-pressed=true]'); if (q && r.scrollWidth > r.clientWidth) r.scrollLeft = q.offsetLeft - r.clientWidth / 2 + q.offsetWidth / 2; }
+    h = `<div class="bar sheet"><div class="row head"><div class="row scroll steps">${S.map(([k, n], i) => btn('step', `<b>${k}</b><span>${n}</span>`, i, i === trayStep, `aria-label="${n}"`)).join('')}</div><div class="row">${btn('undo', '撤回')}${trayStep < 5 ? btn('step', '下一步', trayStep + 1, undefined, 'class="go"') : btn('leave', '离席', undefined, undefined, 'class="go"')}</div></div>${body}</div>`; hint(['先挑一个盘子：形状和颜色，也可以用调色盘自己调', '选砂，看它铺满盘底，颜色也可以自己调', '挑几颗石头放进去，拖动可以移动', '种树、摆桥、请一尊佛，点莲香有烟', '按住拖动耙出纹路，右键转动视角', '好了。静静看一会儿'][trayStep]); }
+  $('panel').innerHTML = h; if ($('pad')) bindMixer(trayStep ? 'sand' : 'tray'); const th = document.querySelector('.things'); if (th) th.scrollLeft = keep; for (const r of document.querySelectorAll('#panel .scroll')) { const q = r.querySelector('[aria-pressed=true]'); if (q && r.scrollWidth > r.clientWidth) r.scrollLeft = q.offsetLeft - r.clientWidth / 2 + q.offsetWidth / 2; }
   if (mode === 'tea') { cam.tp = tea.step === 3 ? .34 : 0; } if (mode === 'tea') hint(tea.step > 5 ? '' : tea.STEPS[tea.step][1]); if (mode === 'tea' && tea.step === 6 && !tea.said) { tea.said = true; audio.sfx('done'); verse('一期一会', '这一碗，只此一回'); } if (tea.step < 6) tea.said = false;
   if (mode === 'fan') hint(fan.mode === 'throw' ? '按住向上一甩，把扇子投向红毡上的蝶' : '挥动扇子，让风带起花瓣'); if (mode === 'view') hint(z === 'garden' ? (cam.key === 'pond' ? '点一下水面，锦鲤会游过来' : '') : '');
 }
