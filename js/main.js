@@ -36,23 +36,23 @@ const setMute = m => { audio.mute(m); store.set('mute', m); for (const i of ['gs
 const step = async (p, t) => { $('enter').style.setProperty('--p', p); $('pct').textContent = Math.round(p * 100) + '%'; if (t) $('load').textContent = t; await new Promise(r => TEST ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0))); };
 
 // ---------- world ----------
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .05, 420); let gfx, sky, garden, house, sand, gEdit, dEdit, desk, lamp, lots, cookie, tea, fan, photo, lamps = [], hour = store.get('hour', 9.4), hourWant = hour, flow = false;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .05, 420); let gfx, sky, garden, house, sand, gEdit, dEdit, desk, lamp, lots, cookie, tea, fan, photo, lamps = [], hour = store.get('hour', 9.4), hourWant = hour;
 let mode = 'view', place = 'garden', viewName = '', thumbs = {}, tools = {}, ready = false, simT = 0, frame = 0;
 
 // ---------- settings ----------
-const opts = new Settings($('opts'), option, () => ((hour % 24) + 24) % 24); audio.apply(opts.v);
+const opts = new Settings($('opts'), option); audio.apply(opts.v);
 function quality() { if (!gfx) return; const q = opts.v.q, lo = phone || (navigator.hardwareConcurrency || 8) < 4, d = devicePixelRatio || 1, [n, sc, sh] = { low: [0, Math.min(.85, d), 1024], mid: [1, Math.min(1.1, d), 2048], high: [2, Math.min(1.75, d), 4096], auto: lo ? [1, Math.min(1.25, d), 2048] : [2, Math.min(1.5, d), 4096] }[q]; gfx.setQuality(n, TEST ? 1 : sc); if (sky) { sky.sun.shadow.mapSize.set(sh, sh); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; gfx.renderer.shadowMap.needsUpdate = true; } seen = 0; slow = 0; }
 function option(k, v, all) {
   if (['tune', 'master', 'music', 'amb', 'fx', 'water', 'birds', 'rain', 'fire', 'knock', 'wind'].includes(k)) { audio.apply({ [k]: v }); if (!all && !audio.on && v) setMute(false); if (k === 'fx' && !all) { clearTimeout(option.t); option.t = setTimeout(() => audio.sfx('wood'), 120); } }
-  else if (k === 'fall') { gate.send?.({ w: innerWidth, h: innerHeight, d: Math.min(2, devicePixelRatio || 1), x: $('scene').offsetLeft, n: FALL[v] }); petalCount(); } else if (k === 'q') quality(); else if (k === 'dof') { if (gfx) gfx.dof = !!v; }
-  else if (k === 'hour') { store.set('hour', v); if (gate.idle) { hour = hourWant = v; if (ready) { sky.set(v, true); sky._t = 0; sky.updateEnv(); gfx.renderer.shadowMap.needsUpdate = true; dial(); } } else { hour = ((hour % 24) + 24) % 24; hourWant = v < hour - .2 ? v + 24 : v; } }
+  else if (k === 'fall') { gate.send?.({ w: innerWidth, h: innerHeight, d: Math.min(2, devicePixelRatio || 1), x: $('scene').offsetLeft, n: FALL[v] }); petalCount(); } else if (k === 'q') quality();
+  else if (k === 'stay' || k === 'flow') clock();
 }
 const petalCount = () => { if (garden) { const p = garden.petals; p.mesh.count = Math.min(p.n, Math.round(p.n / 1.45 * [0, .35, 1, 1.45][opts.v.fall])); } };
 const openOpts = () => { const c = $('opts').classList; c.toggle('first', gate.idle); c.toggle('live', !gate.idle); opts.open(); }; $('gset').onclick = $('set').onclick = openOpts;
 
 async function build() {
   await step(.04); const fonts = Promise.race([Promise.allSettled([document.fonts.load('60px "Yuji Syuku"', '和敬清寂静観自得ゆる禅'), document.fonts.load('40px "Long Cang"', '庭前樱下')]), new Promise(r => setTimeout(r, 3500))]);
-  gfx = new Gfx(cv); const lo = phone || (navigator.hardwareConcurrency || 8) < 4; quality(); gfx.dof = !!opts.v.dof; await step(.1, '正在磨石'); initMats(); await step(.2, '正在铺砂'); sky = new Sky(gfx.renderer, scene); quality(); sky.setShadowBox(V(0, 0, .5), 17); sky.set(hour, true);
+  gfx = new Gfx(cv); const lo = phone || (navigator.hardwareConcurrency || 8) < 4; quality(); await step(.1, '正在磨石'); initMats(); await step(.2, '正在铺砂'); sky = new Sky(gfx.renderer, scene); quality(); sky.setShadowBox(V(0, 0, .5), 17); sky.set(hour, true);
   sand = new Sand(gfx.renderer, { w: 24.8, h: 21.2, res: 82, spacing: .2, amp: .05, grainSize: .42, grainK: .42, cut: POND_GLSL, color: '#e6e1d6' }); sand.mesh.position.z = 2.8; sand.mesh.position.y = 0; scene.add(sand.mesh); sand.u.org.value.set(0, 2.8); sand.mat.color.copy(groundTo);
   await step(.28, '正在引水'); const it = buildGarden(scene, !lo); let r, p = .3; while (!(r = it.next()).done) await step(p += .05); garden = r.value; petalCount();
   await step(.56, '正在立柱'); await fonts; house = buildHouse('"Yuji Syuku","Noto Serif JP","Noto Serif CJK JP",serif'); scene.add(house.group);
@@ -85,24 +85,24 @@ function makeThumbs() { const r = gfx.renderer, s = new THREE.Scene(), c = new T
 
 // ---------- camera ----------
 const SPOT = {
-  front: { n: '庭前', z: 'garden', p: [2.4, 2.3, 11.3], l: [-.7, 1.25, -2.5], f: 46, yaw: 1.05, pit: [-.1, .55], zoom: [.35, 1.12], ap: .16, pan: 1 },
-  pond: { n: '池畔', z: 'garden', p: [-3.1, 1.75, 5.4], l: [-7.7, .55, .6], f: 46, yaw: 1.3, pit: [-.12, .6], zoom: [.5, 1.35], ap: .35, pan: 1 },
-  sign: { z: 'garden', p: [7.75, 1.42, -.1], l: [10.0, 1.36, -2.35], f: 42, yaw: .3, pit: [-.08, .15], zoom: [1, 1], ap: .04 },
-  cookie: { z: 'tea', p: [-3.4, FL + .72, -10.35], l: [-3.35, FL + .42, -8.6], f: 44, yaw: .3, pit: [-.1, .2], zoom: [1, 1], ap: .5 },
-  buddha: { n: '佛前', z: 'garden', p: [7.35, 1.4, .35], l: [10.0, 1.28, -2.35], f: 42, yaw: .8, pit: [-.12, .4], zoom: [.5, 1.3], ap: .45, pan: 1 },
-  deck: { n: '缘侧', z: 'garden', p: [-2.75, FL + .86, -7.2], l: [2.3, .66, -2.2], f: 56, yaw: .9, pit: [-.12, .35], zoom: [.9, 1.06], ap: .07, turn: 1 },
-  air: { n: '箱庭', z: 'garden', p: [13.5, 17.5, 20.5], l: [-.3, -.4, -1.2], f: 34, yaw: 6, pit: [-.45, .55], zoom: [.5, 1.15], ap: 1.15 },
-  rake: { z: 'garden', p: [1.4, 3.5, 9.4], l: [.2, 0, 3.5], f: 46, yaw: 1.2, pit: [-.35, .7], zoom: [.5, 1.6], ap: .18, pan: 1 },
-  build: { z: 'garden', p: [3.2, 8.2, 13.2], l: [.1, 0, 1.6], f: 46, yaw: 6, pit: [-.4, .6], zoom: [.4, 1.4], ap: .25, pan: 1 },
-  sit: { z: 'garden', p: [-1.6, FL + .95, -6.95], l: [1.3, .85, .4], f: 46, yaw: .5, pit: [-.1, .2], zoom: [1, 1], ap: .5, turn: 1 },
-  fan: { z: 'fan', p: [4.2, 1.55, 8.5], l: [8.4, 1.75, 3.9], f: 48, yaw: .7, pit: [-.15, .3], zoom: [.9, 1.05], ap: .012 },
-  toss: { z: 'fan', p: [3.45, 1.42, 8.1], l: [5.35, .62, 5.75], f: 46, yaw: .15, pit: [-.05, .1], zoom: [1, 1], ap: .02 },
-  tea: { n: '茶席', z: 'tea', p: [-3.35, FL + 1.1, -11.5], l: [-3.6, FL + .5, -8.5], f: 50, yaw: .75, pit: [-.15, .35], zoom: [.7, 1.02], ap: .4 },
-  toko: { n: '床之间', z: 'tea', p: [-2.2, FL + 1.05, -9.0], l: [-5.4, FL + 1.02, -12.7], f: 50, yaw: .55, pit: [-.12, .2], zoom: [.75, 1.08], ap: .35 },
-  make: { z: 'tea', p: [-3.6, FL + .50, -10.06], l: [-3.6, FL + .19, -9.12], f: 46, yaw: .6, pit: [-.22, .55], zoom: [.72, 1.1], ap: .75 },
-  study: { n: '窗边', z: 'study', p: [3.2, FL + 1.18, -10.9], l: [3.6, FL + .48, -8.4], f: 48, yaw: .75, pit: [-.18, .35], zoom: [.6, 1.02], ap: .4 },
-  shelf: { n: '书斋', z: 'study', p: [5.6, FL + 1.15, -8.9], l: [3.3, FL + 1.0, -13.0], f: 50, yaw: .55, pit: [-.12, .2], zoom: [.75, 1.06], ap: .3 },
-  tray: { z: 'study', p: [DESK.x, DESK.y + .50, DESK.z - .60], l: [DESK.x, DESK.y + .01, DESK.z + .005], f: 42, yaw: 3, pit: [-.38, .62], zoom: [.45, 1.35], ap: .55, small: 1 },
+  front: { n: '庭前', z: 'garden', p: [2.4, 2.3, 11.3], l: [-.7, 1.25, -2.5], f: 46, yaw: 1.05, pit: [-.1, .55], zoom: [.35, 1.12], pan: 1 },
+  pond: { n: '池畔', z: 'garden', p: [-3.1, 1.75, 5.4], l: [-7.7, .55, .6], f: 46, yaw: 1.3, pit: [-.12, .6], zoom: [.5, 1.35], pan: 1 },
+  sign: { z: 'garden', p: [7.75, 1.42, -.1], l: [10.0, 1.36, -2.35], f: 42, yaw: .3, pit: [-.08, .15], zoom: [1, 1] },
+  cookie: { z: 'tea', p: [-3.4, FL + .72, -10.35], l: [-3.35, FL + .42, -8.6], f: 44, yaw: .3, pit: [-.1, .2], zoom: [1, 1] },
+  buddha: { n: '佛前', z: 'garden', p: [7.35, 1.4, .35], l: [10.0, 1.28, -2.35], f: 42, yaw: .8, pit: [-.12, .4], zoom: [.5, 1.3], pan: 1 },
+  deck: { n: '缘侧', z: 'garden', p: [-2.75, FL + .86, -7.2], l: [2.3, .66, -2.2], f: 56, yaw: .9, pit: [-.12, .35], zoom: [.9, 1.06], turn: 1 },
+  air: { n: '箱庭', z: 'garden', p: [13.5, 17.5, 20.5], l: [-.3, -.4, -1.2], f: 34, yaw: 6, pit: [-.45, .55], zoom: [.5, 1.15] },
+  rake: { z: 'garden', p: [1.4, 3.5, 9.4], l: [.2, 0, 3.5], f: 46, yaw: 1.2, pit: [-.35, .7], zoom: [.5, 1.6], pan: 1 },
+  build: { z: 'garden', p: [3.2, 8.2, 13.2], l: [.1, 0, 1.6], f: 46, yaw: 6, pit: [-.4, .6], zoom: [.4, 1.4], pan: 1 },
+  sit: { z: 'garden', p: [-1.6, FL + .95, -6.95], l: [1.3, .85, .4], f: 46, yaw: .5, pit: [-.1, .2], zoom: [1, 1], turn: 1 },
+  fan: { z: 'fan', p: [4.2, 1.55, 8.5], l: [8.4, 1.75, 3.9], f: 48, yaw: .7, pit: [-.15, .3], zoom: [.9, 1.05] },
+  toss: { z: 'fan', p: [3.45, 1.42, 8.1], l: [5.35, .62, 5.75], f: 46, yaw: .15, pit: [-.05, .1], zoom: [1, 1] },
+  tea: { n: '茶席', z: 'tea', p: [-3.35, FL + 1.1, -11.5], l: [-3.6, FL + .5, -8.5], f: 50, yaw: .75, pit: [-.15, .35], zoom: [.7, 1.02] },
+  toko: { n: '床之间', z: 'tea', p: [-2.2, FL + 1.05, -9.0], l: [-5.4, FL + 1.02, -12.7], f: 50, yaw: .55, pit: [-.12, .2], zoom: [.75, 1.08] },
+  make: { z: 'tea', p: [-3.6, FL + .50, -10.06], l: [-3.6, FL + .19, -9.12], f: 46, yaw: .6, pit: [-.22, .55], zoom: [.72, 1.1] },
+  study: { n: '窗边', z: 'study', p: [3.2, FL + 1.18, -10.9], l: [3.6, FL + .48, -8.4], f: 48, yaw: .75, pit: [-.18, .35], zoom: [.6, 1.02] },
+  shelf: { n: '书斋', z: 'study', p: [5.6, FL + 1.15, -8.9], l: [3.3, FL + 1.0, -13.0], f: 50, yaw: .55, pit: [-.12, .2], zoom: [.75, 1.06] },
+  tray: { z: 'study', p: [DESK.x, DESK.y + .50, DESK.z - .60], l: [DESK.x, DESK.y + .01, DESK.z + .005], f: 42, yaw: 3, pit: [-.38, .62], zoom: [.45, 1.35], small: 1 },
 };
 const cam = { s: null, key: '', yaw: 0, pit: 0, zoom: 1, ty: 0, tp: 0, tz: 1, pan: V(), tpan: V(), look: V(0, 1, 0), fly: null, f: 44 };
 const DOOR = { tea: [[-3.6, 1.95, -3.7], [-3.6, 1.95, -7.6]], study: [[3.6, 1.95, -3.7], [3.6, 1.95, -7.6]] };
@@ -140,7 +140,7 @@ function moveCam(dt, t) {
   if (cam.fly) { const F = cam.fly; F.t += dt / F.d; if (F.cut) { gfx.fade = F.t < .5 ? F.t * 2 : (1 - F.t) * 2; if (F.t >= .5) { camera.position.copy(F.cut.p); cam.look.copy(F.cut.l); cam.f = s.f; } } else { const u = F.tour ? glide(clamp(F.t)) : ease(clamp(F.t)); const p = F.P ? F.P.getPoint(u) : F.a[0].clone().lerp(e.p, u), l = F.L ? F.L.getPoint(F.tour ? u : clamp(u * 1.04)) : F.a[1].clone().lerp(e.l, u); camera.position.copy(p); cam.look.copy(l); cam.f = lerp(F.f0, s.f, u); } if (F.t >= 1) { gfx.fade = 0; cam.fly = null; F.shadow?.(); F.after?.(); } }
   else { const b = s.small || cam.key === 'make' ? .12 : 1; camera.position.copy(e.p).add(V(Math.sin(t * .23) * .03 * b, Math.sin(t * .31) * .018 * b, 0)); cam.look.copy(e.l); cam.f = s.f; }
   camera.fov = vfov(cam.f); camera.lookAt(cam.look); const want = ['tray', 'tea', 'build', 'rake'].includes(mode) ? $('foot').offsetHeight * .46 : 0; cam.sh = damp(cam.sh || 0, want, 3, dt); if (cam.sh > .5) camera.setViewOffset(innerWidth, innerHeight, 0, cam.sh, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  const D = mode === 'cookie' && !cam.fly ? .55 : mode === 'tea' && tea.step === 5 && tea.busy ? camera.position.distanceTo(tea.g.localToWorld(tea.bowl.position.clone())) : camera.position.distanceTo(cam.look); gfx.focus = damp(gfx.focus, clamp(D, .2, 26), 5, dt); gfx.aperture = damp(gfx.aperture, s.ap, 3, dt); gfx.aoRadius = s.small ? .12 : cam.key === 'make' ? .16 : .55;
+  gfx.aoRadius = s.small ? .12 : cam.key === 'make' ? .16 : .55;
 }
 
 // ---------- frame ----------
@@ -148,7 +148,7 @@ const ctx = { slip: (h, b, t) => slip(h, b, t), held: () => hold.on === 'hand', 
 function doors(dt) { for (const d of house.doors) { const c = camera.position, near = Math.hypot(c.x - d.c.x, c.z - d.c.z); let w = d.id === 'fusuma' ? (near < 3.1 && c.z < -7.8 && cam.fly ? 1 : 0) : d.id === 'tea' ? .42 : .28; if (d.id !== 'fusuma' && (place === d.id || near < 4.4 && cam.fly)) w = 1; if (cam.key === 'deck' || cam.key === 'sit') w = Math.max(w, d.id === 'fusuma' ? 0 : .6); d.open = damp(d.open, w, 2.6, dt); for (const [o, ax, b, off] of d.parts) o.position[ax] = b + off * smooth(0, 1, d.open); } }
 function light(dt) { const n = U.uNight.value; for (const q of lamps) { const on = q.item && !q.on ? 0 : 1; q.l.intensity = (q.room === 'study' ? 1 - .7 * Math.min(1, lamp.level * 1.6) : 1) * on * q.k * Math.max(q.base || 0, n) * (1 + Math.sin(simT * 7 + q.k) * .02); q.l.visible = q.l.intensity > .01 || !!q.base; } const s = sky.s, ins = place === 'tea' || place === 'study'; const tgt = s.exposure * (ins ? lerp(1.18, 1.05, n) : 1); gfx.exposure = damp(gfx.exposure || 1, tgt, 2, dt); gfx.mist = damp(gfx.mist, s.mist * (ins ? .5 : 1), 2, dt); gfx.mistCol.copy(s.mistCol); gfx.warm = s.warm; gfx.fogD = .0028; gfx.sat = 1.03; if (garden.umb) garden.umb.userData.skin.emissiveIntensity = .1 + n * .35; }
 function update(dt) {
-  simT += dt; U.uTime.value = simT; frame++; if (flow && !hold.dial) hourWant += dt * drift(((hourWant % 24) + 24) % 24); let dh = hourWant - hour; if (Math.abs(dh) > .0005) { hour += dh * Math.min(1, dt * (flow ? 8 : 2.2)); sky.set(hour); gfx.renderer.shadowMap.needsUpdate = true; dial(); }
+  simT += dt; U.uTime.value = simT; frame++; if (opts.v.flow && !hold.dial) hourWant += dt * drift(((hourWant % 24) + 24) % 24); let dh = hourWant - hour; if (Math.abs(dh) > .0005) { hour += dh * Math.min(1, dt * (hold.dial || opts.v.flow ? 8 : 2.2)); sky.set(hour); gfx.renderer.shadowMap.needsUpdate = true; dial(); }
   moveCam(dt, simT); doors(dt); for (const f of garden.tick) f(simT, dt); if (gEdit.tick(dt) | dEdit.tick(dt)) gfx.renderer.shadowMap.needsUpdate = true; sand.mat.color.lerp(groundTo, 1 - Math.exp(-2.6 * dt)); desk.fill = Math.min(1, desk.fill + dt * .5); desk.sand.u.fill.value = desk.fill; tea.tick(simT, dt, mode === 'tea'); fan.tick(simT, dt, camera); lots.tick(simT, dt, camera); cookie.tick(simT, dt, camera); lamp.tick(dt, place === 'study' || camera.position.z < -4, camera); light(dt); sky.tick(camera);
   garden.reflect = (place === 'garden' || place === 'fan') && camera.position.z > -7 && gfx.quality > 0; if (frame % (gfx.quality > 1 ? 3 : 8) === 0 || cam.fly && frame % 2 === 0) gfx.renderer.shadowMap.needsUpdate = true; walk(dt);
   if (frame % 12 === 0) { const c = camera.position, w = clamp(1 - Math.hypot(c.x + 7.5, c.z - 1.5) / 12, .08, 1), sp = clamp(1 - Math.hypot(c.x + 5.5, c.z + 4.6) / 9, 0, 1); audio.set(U.uNight.value, w, sp, place === 'tea' || place === 'study'); }
@@ -158,7 +158,7 @@ function update(dt) {
 function drift(h) { const hold = opts.v.stay * 60; return h >= 9 && h < 15.5 ? 6.5 / hold : h >= 20.3 || h < 4.2 ? 7.9 / hold : 4.8 / 28; }
 let last = 0, slow = 0, seen = 0, run = !TEST;
 function loop(t) { requestAnimationFrame(loop); if (!ready || !run || gate.idle || document.hidden || photo?.open && frame % 4) { if (photo?.open) frame++; last = t; return; } const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, Math.max(.001, raw)); update(dt); gfx.render(scene, camera, simT % 60);
-  if (opts.v.q === 'auto' && gate.done && raw < .5 && !cam.fly) { slow = lerp(slow, raw, .03); if (++seen > 150 && slow > 1 / 42) { seen = 0; if (gfx.scale > 1.01) gfx.setQuality(gfx.quality, Math.max(1, gfx.scale * .78)); else if (gfx.quality > 1) { gfx.setQuality(1); sky.sun.shadow.mapSize.set(2048, 2048); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } else if (gfx.quality > 0 && slow > 1 / 27) gfx.setQuality(0, 1); else if (gfx.scale > .7) gfx.setQuality(0, .7); slow = .015; } } }
+  if (opts.v.q === 'auto' && gate.done && raw < .5 && !cam.fly) { slow = lerp(slow, raw, .03); if (++seen > 150 && slow > 1 / 42) { seen = 0; if (gfx.scale > 1.01) gfx.setQuality(gfx.quality, Math.max(1, gfx.scale * .78)); else if (gfx.quality > 1) { gfx.setQuality(1); sky.sun.shadow.mapSize.set(2048, 2048); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; } else if (gfx.quality > 0 && slow > 1 / 27) gfx.setQuality(0, 1); else if (gfx.scale > .85 && slow > 1 / 18) gfx.setQuality(0, .85); slow = .015; } } }
 function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); gfx?.resize(w, h); } addEventListener('resize', () => { if (gfx) { resize(); panel(); } });
 
 // ---------- pointer ----------
@@ -199,7 +199,7 @@ const orbit = (dx, dy) => { const s = cam.s; if (!s || cam.fly) return; const k 
 const zoom = k => { const s = cam.s; if (s && !cam.fly) cam.tz = clamp(cam.tz * k, ...s.zoom); };
 cv.addEventListener('wheel', e => { e.preventDefault(); poke(); zoom(Math.exp(clamp(e.deltaY, -60, 60) * .0022)); }, { passive: false });
 // Click anywhere: go there, and begin whatever belongs to that place
-const FREE = SPOT.free = { n: '', z: 'garden', p: [0, 1.6, 5], l: [0, 1, 0], f: 46, yaw: 2.6, pit: [-.14, .6], zoom: [.5, 1.5], ap: .2, pan: 1 };
+const FREE = SPOT.free = { n: '', z: 'garden', p: [0, 1.6, 5], l: [0, 1, 0], f: 46, yaw: 2.6, pit: [-.14, .6], zoom: [.5, 1.5], pan: 1 };
 const mark = new THREE.Mesh(new THREE.RingGeometry(.2, .25, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#a8321f', transparent: true, opacity: .8, depthWrite: false })); mark.visible = false; mark.renderOrder = 8; scene.add(mark);
 const roam = () => !cam.fly && (mode === 'view' || mode === 'fan' && fan.mode === 'wave' && !fan.fly);
 const unmark = () => { mark.visible = false; $('tip').hidden = true; };
@@ -303,15 +303,14 @@ function ui(dt) {
   const d = $('dot'), on = mode === 'tea' && !cam.fly && !tea.busy && tea.step < 6 && !tea.grab; d.hidden = !on; if (on) { const p = tea.target().project(camera); d.style.left = (p.x * .5 + .5) * innerWidth + 'px'; d.style.top = (.5 - p.y * .5) * innerHeight + 'px'; }
   if (sit) { sit.t += dt; const c = $('breath').querySelector('circle'), tx = $('breath').querySelector('p'); if (sit.t < 0) { tx.textContent = '坐定'; c.style.strokeDasharray = '0 100'; } else { const q = sit.t % 14, n = Math.floor(sit.t / 14); if (n !== sit.n) { sit.n = n; audio.sfx('gong'); } const k = q < 4 ? smooth(0, 4, q) : q < 8 ? 1 : 1 - smooth(8, 14, q); tx.textContent = q < 4 ? '吸' : q < 8 ? '止' : '呼'; c.style.strokeDasharray = `${k * 96} 100`; c.setAttribute('r', 62 + k * 18); } }
 }
-function dial() { const h = ((hour % 24) + 24) % 24, day = h >= 5 && h < 19, k = day ? (h - 5) / 14 : ((h - 19 + 24) % 24) / 10, a = Math.PI * (1 - k); $('knob').setAttribute('transform', `translate(${84 + Math.cos(a) * 70} ${74 - Math.sin(a) * 70})`); $('dial').classList.toggle('night', !day); const N = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][Math.floor(((h + 1) % 24) / 2)], W = h < 5 ? '深夜' : h < 7.5 ? '清晨' : h < 11 ? '上午' : h < 13.5 ? '正午' : h < 16.5 ? '午后' : h < 19 ? '黄昏' : h < 22 ? '夜' : '深夜'; $('clock').textContent = `${W} ${N}时`; $('arc').setAttribute('aria-valuenow', h.toFixed(1)); $('arc').setAttribute('aria-valuetext', `${W} ${Math.floor(h)}点`); }
-{ const A = $('arc'), at = e => { const r = A.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 168 - 84, y = 74 - (e.clientY - r.top) / r.height * 84; return clamp(1 - Math.atan2(Math.max(y, -8), x) / Math.PI, 0, 1); }; let day = true, k0 = 0;
-  const still = () => { if (gate.idle) { hour = hourWant; if (ready) { sky.set(hour, true); gfx.renderer.shadowMap.needsUpdate = true; } } }; // on the first page nothing is animating, so apply at once
-  const set = k => { const h = ((hourWant % 24) + 24) % 24, base = hourWant - h; hourWant = day ? 5.2 + k * 13.6 : 19.2 + k * 9.6; if (hourWant >= 24 && false) hourWant -= 24; hour = ((hour % 24) + 24) % 24; if (!day && hour < 12) hour += 24; if (day && hourWant < 19 && hour > 24) hour -= 24; store.set('hour', hourWant % 24); still(); dial(); };
-  A.addEventListener('pointerdown', e => { e.stopPropagation(); A.setPointerCapture(e.pointerId); hold.dial = true; const h = ((hourWant % 24) + 24) % 24; day = h >= 5 && h < 19; k0 = at(e); hold.dm = 0; hold.dk = day ? (h - 5) / 14 : ((h - 19 + 24) % 24) / 10; if (Math.abs(k0 - hold.dk) > .12) { hold.tap = true; set(k0); } else hold.tap = false; });
-  A.addEventListener('pointermove', e => { if (!hold.dial) return; hold.dm++; const k = at(e); set(k); }); const up = () => { if (hold.dial && !hold.tap && hold.dm < 3) toggleNight(); hold.dial = false; opts.draw(((hourWant % 24) + 24) % 24); }; A.addEventListener('pointerup', up); A.addEventListener('pointercancel', up);
-  const toggleNight = () => { const h = ((hourWant % 24) + 24) % 24; hour = ((hour % 24) + 24) % 24; if (h >= 5 && h < 19) hourWant = 21; else { hourWant = (hour > 12 ? 24 : 0) + 9.4; } store.set('hour', hourWant % 24); still(); dial(); };
-  A.addEventListener('keydown', e => { const d = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[e.key]; if (d) { e.preventDefault(); hourWant += d; still(); dial(); } if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleNight(); } }); $('ticks').innerHTML = [...Array(7)].map((_, i) => { const a = Math.PI * i / 6; return `<line x1="${84 + Math.cos(a) * 64}" y1="${74 - Math.sin(a) * 64}" x2="${84 + Math.cos(a) * 59}" y2="${74 - Math.sin(a) * 59}"/>`; }).join(''); }
-$('flow').onclick = e => { flow = !flow; e.currentTarget.setAttribute('aria-pressed', flow); }; $('home').onclick = () => { opts.close(); goHome(); }; $('album').onclick = () => photo.album(); $('cap').onclick = () => { opts.close(); shoot(); };
+// Time sits on the garden itself: one bar for the hour, one for how quickly the hours pass
+const PACE = [0, 15, 10, 5, 3, 2, 1, .5], TM = { h: $('t-hour'), p: $('t-pace') }, wrap = h => ((h % 24) + 24) % 24;
+function dial() { const h = hold.dial ? +TM.h.value : wrap(hour), W = h < 5 ? '深夜' : h < 7.5 ? '清晨' : h < 11 ? '上午' : h < 13.5 ? '正午' : h < 16.5 ? '午后' : h < 19 ? '黄昏' : h < 22 ? '夜晚' : '深夜', n = Math.floor(h * 12 + .01) % 288, s = `${W} ${Math.floor(n / 12)}:${String(n % 12 * 5).padStart(2, '0')}`; if (!hold.dial) TM.h.value = h; TM.h.style.setProperty('--f', h / .24 + '%'); if (s !== dial.s) { dial.s = s; $('t-ho').textContent = s; TM.h.setAttribute('aria-valuetext', s); } }
+function clock() { const p = opts.v.flow ? opts.v.stay : 0, i = PACE.reduce((a, v, j) => v && p && Math.abs(v - p) < Math.abs(PACE[a] - p) ? j : a, p ? 1 : 0), s = p ? `一昼夜 ${Math.round(p * 2 + 1)} 分钟` : '时间停住'; TM.p.value = i; TM.p.style.setProperty('--f', i / 7 * 100 + '%'); $('t-po').textContent = s; TM.p.setAttribute('aria-valuetext', s); }
+TM.h.addEventListener('input', () => { hour = wrap(hour); hourWant = Math.min(23.95, +TM.h.value); hold.dial = true; clearTimeout(dial.t); dial.t = setTimeout(() => { if (!dial.down) hold.dial = false; }, 700); store.set('hour', hourWant); dial(); });
+TM.p.addEventListener('input', () => { const v = PACE[+TM.p.value]; if (v) opts.set('stay', v); opts.set('flow', v ? 1 : 0); hourWant = hour; });
+TM.h.addEventListener('pointerdown', () => { dial.down = true; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (dial.down) { dial.down = false; hourWant = Math.min(23.95, +TM.h.value); hold.dial = false; } for (const k in TM) if (document.activeElement === TM[k]) TM[k].blur(); });
+$('home').onclick = () => { opts.close(); goHome(); }; $('album').onclick = () => photo.album(); $('cap').onclick = () => { opts.close(); shoot(); };
 function shoot() { if (!ready || photo.open) return; const E = ed(), mk = E.mark.visible; gEdit.mark.visible = dEdit.mark.visible = false; const tv = []; unmark(); if (!hold.ids.size) for (const s of [tools.g, tools.d]) for (const k in s) if (s[k].visible) { s[k].visible = false; tv.push(s[k]); } gfx.render(scene, camera, simT % 60); audio.sfx('shutter'); const n = { tray: '我的小庭', tea: '一碗茶', fan: fan.mode === 'throw' ? '投扇' : '樱下风', sign: '佛前求签', cookie: '幸运饼干', rake: '砂纹', build: '造庭', sit: '静坐' }[mode] || SPOT[cam.key].n || 'ゆる禅'; const N = U.uNight.value > .6 ? '，夜' : sky.hour > 16.6 && sky.hour < 19 ? '，黄昏' : ''; const m = photo.take(cv, n + N); E.mark.visible = mk; tv.forEach(o => { o.visible = true; }); return m; }
 
 // The shoji slides away, we step forward, and the picture becomes the garden itself
@@ -322,5 +321,5 @@ function enter() { if (!ready || gate.go) return; gate.go = true; gate.idle = fa
   const land = () => { $('hud').hidden = false; panel(); }; cam.s = SPOT.front; setTimeout(() => { if (calm) { go('front', { cut: true }); land(); } else tour(land); }, calm ? 0 : 1300); setTimeout(() => { endGate(); $('skip').hidden = !cam.fly?.tour; }, calm ? 300 : 4000); }
 $('enter').onclick = enter;
 
-if (TEST) window.Z = { THREE, scene, camera, SPOT, cam, U, M, get gfx() { return gfx; }, get sky() { return sky; }, get garden() { return garden; }, get gEdit() { return gEdit; }, get dEdit() { return dEdit; }, get tea() { return tea; }, get desk() { return desk; }, get lamp() { return lamp; }, get lots() { return lots; }, get cookie() { return cookie; }, get fan() { return fan; }, get sand() { return sand; }, get photo() { return photo; }, audio, ACT, go, setMode, scenes, shoot, panel, update, get mode() { return mode; }, get ready() { return ready; }, house: () => house, opts, goHome, enter, gate, tour, skipTour, skip() { gate.go = true; $('gate').classList.add('go'); endGate(); $('hud').hidden = false; panel(); }, at(h) { hour = hourWant = h; sky.set(h, true); sky._t = 0; sky.updateEnv(); dial(); }, shot(dt = 0, n = 1) { for (let i = 0; i < n; i++) update(dt || .016); sky._t = 0; sky.updateEnv(); gfx.focus = mode === 'cookie' ? .55 : Math.min(26, camera.position.distanceTo(cam.look)); gfx.aperture = cam.s.ap; gfx.exposure = sky.s.exposure * (place === 'tea' || place === 'study' ? 1.15 : 1); gfx.mist = sky.s.mist; gfx.renderer.shadowMap.needsUpdate = true; gfx.render(scene, camera, 1); return cv.toDataURL('image/jpeg', .92); } };
-build().then(() => { dial(); if (!TEST) { last = performance.now(); requestAnimationFrame(loop); } }).catch(e => { console.error(e); $('load').textContent = /webgl|context/i.test(e.message) ? '这个浏览器没有开启 WebGL，换一个浏览器再来' : '没有载入成功，请刷新再试'; });
+if (TEST) window.Z = { THREE, scene, camera, SPOT, cam, U, M, get gfx() { return gfx; }, get sky() { return sky; }, get garden() { return garden; }, get gEdit() { return gEdit; }, get dEdit() { return dEdit; }, get tea() { return tea; }, get desk() { return desk; }, get lamp() { return lamp; }, get lots() { return lots; }, get cookie() { return cookie; }, get fan() { return fan; }, get sand() { return sand; }, get photo() { return photo; }, audio, ACT, go, setMode, scenes, shoot, panel, update, get mode() { return mode; }, get ready() { return ready; }, house: () => house, opts, goHome, enter, gate, tour, skipTour, skip() { gate.go = true; $('gate').classList.add('go'); endGate(); $('hud').hidden = false; panel(); }, at(h) { hour = hourWant = h; sky.set(h, true); sky._t = 0; sky.updateEnv(); dial(); }, shot(dt = 0, n = 1) { for (let i = 0; i < n; i++) update(dt || .016); sky._t = 0; sky.updateEnv(); gfx.exposure = sky.s.exposure * (place === 'tea' || place === 'study' ? 1.15 : 1); gfx.mist = sky.s.mist; gfx.renderer.shadowMap.needsUpdate = true; gfx.render(scene, camera, 1); return cv.toDataURL('image/jpeg', .92); } };
+build().then(() => { dial(); clock(); if (!TEST) { last = performance.now(); requestAnimationFrame(loop); } }).catch(e => { console.error(e); $('load').textContent = /webgl|context/i.test(e.message) ? '这个浏览器没有开启 WebGL，换一个浏览器再来' : '没有载入成功，请刷新再试'; });

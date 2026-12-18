@@ -14,7 +14,7 @@ export class Gfx {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     r.toneMapping = THREE.NoToneMapping; r.setPixelRatio(1);
     this.quality = 2; this.scale = Math.min(devicePixelRatio || 1, 1.5);
-    this.focus = 10; this.aperture = 1; this.aoRadius = .45; this.exposure = 1; this.mist = 0; this.mistCol = new THREE.Color(); this.fogD = .006; this.warm = 0; this.sat = 1; this.fade = 0;
+    this.aoRadius = .45; this.exposure = 1; this.mist = 0; this.mistCol = new THREE.Color(); this.fogD = .006; this.warm = 0; this.sat = 1; this.fade = 0;
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const M = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false });
     this.mAO = M(`varying vec2 vUv; uniform vec2 px; uniform float radius; uniform mat4 proj; ${DEPTH}
@@ -45,21 +45,18 @@ export class Gfx {
     this.mUp = M(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,vUv).rgb*.25;
       c+=(texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.125+(texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb)*.0625; gl_FragColor=vec4(c,1.); }`, { t: null, px: new THREE.Vector2() });
     this.mUp.blending = THREE.CustomBlending; this.mUp.blendSrc = THREE.OneFactor; this.mUp.blendDst = THREE.OneFactor; this.mUp.transparent = true;
-    this.mFin = M(`varying vec2 vUv; uniform sampler2D t,tB; uniform vec2 res; uniform float focus,apert,expo,time,warm,sat,bloom,fade,aspect; ${DEPTH}
-      float coc(float z){ return clamp(abs(1./focus-1./z)*focus*apert,0.,1.)*.0125; }
+    this.mFin = M(`varying vec2 vUv; uniform sampler2D t,tB; uniform vec2 res; uniform float expo,time,warm,sat,bloom,fade,aspect; ${DEPTH}
       vec3 tm(vec3 x){ // filmic curve with a soft shoulder, hue kept by mixing per-channel and luminance response
         x*=.74; vec3 a=(x*(2.35*x+.05))/(x*(2.2*x+.62)+.14); float l=dot(x,vec3(.2126,.7152,.0722)); float b=(l*(2.35*l+.05))/(l*(2.2*l+.62)+.14); vec3 k=x*(b/max(l,1e-4)); return clamp(mix(a,min(k,vec3(1.)),.35),0.,1.); }
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){ vec2 uv=vUv; vec3 c=texture2D(t,uv).rgb; 
-        if(apert>.001){ float z=viewZ(uv), r=coc(z); vec3 acc=c; float w=1.; float ph=h(gl_FragCoord.xy)*.9; float R=.0125;
-          for(int i=1;i<26;i++){ float fi=float(i), rr=sqrt(fi/26.)*R, a=ph+fi*2.399963; vec2 s=uv+vec2(cos(a),sin(a)*aspect)*rr; float sz=viewZ(s), sr=coc(sz); float q=sz>z?min(sr,r*1.5):sr; float k=smoothstep(rr-.0012,rr+.0012,q); vec3 sc=texture2D(t,s).rgb; k*=1.+min(dot(sc,vec3(.33)),4.)*.35; acc+=sc*k; w+=k; } c=acc/w; }
+      void main(){ vec2 uv=vUv; vec3 c=texture2D(t,uv).rgb;
         c+=texture2D(tB,uv).rgb*bloom; c*=expo;
         float v=length((uv-.5)*vec2(1.05,.95)); c*=1.-smoothstep(.35,.95,v)*.32;
         c=mix(c,c*vec3(1.08,1.,.86),warm); c=tm(c);
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); c=mix(c,c*c*(3.-2.*c),.42); c+=vec3(.006,.005,.009)*(1.-l);
         c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
         c+=(h(gl_FragCoord.xy+fract(time)*61.)-.5)*.018; c=mix(c,vec3(.965,.962,.95),fade);
-        gl_FragColor=vec4(c,1.); }`, { t: null, tB: null, tDepth: null, near: .1, far: 100, invProj: null, res: new THREE.Vector2(), focus: 10, apert: 0, expo: 1, time: 0, warm: 0, sat: 1, bloom: .5, fade: 0, aspect: 1 });
+        gl_FragColor=vec4(c,1.); }`, { t: null, tB: null, tDepth: null, near: .1, far: 100, invProj: null, res: new THREE.Vector2(), expo: 1, time: 0, warm: 0, sat: 1, bloom: .5, fade: 0, aspect: 1 });
     this.resize();
   }
   resize(w = innerWidth, h = innerHeight) {
@@ -85,7 +82,7 @@ export class Gfx {
     u(this.mComp, { ...D, tColor: this.rt.texture, tAO: this.rtA.texture, camW: cam.matrixWorld, ao: ao ? .85 : 0, mist: this.mist, fogD: this.fogD, time }); this.mComp.uniforms.pxA.value.set(2 / this.W, 2 / this.H); this.pass(this.mComp, this.rtC);
     let src = this.rtC; this.bl.forEach((t, i) => { u(this.mDown, { t: src.texture, first: i ? 0 : 1 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, t); src = t; });
     for (let i = this.bl.length - 1; i > 0; i--) { u(this.mUp, { t: this.bl[i].texture }); this.mUp.uniforms.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.pass(this.mUp, this.bl[i - 1]); }
-    u(this.mFin, { ...D, t: this.rtC.texture, tB: this.bl[0].texture, focus: this.focus, apert: this.quality > 0 && this.dof !== false ? this.aperture : 0, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
+    u(this.mFin, { ...D, t: this.rtC.texture, tB: this.bl[0].texture, expo: this.exposure, time, warm: this.warm, sat: this.sat, bloom: .16, fade: this.fade, aspect: this.W / this.H });
     this.pass(this.mFin, null); r.autoClear = au;
   }
 }
