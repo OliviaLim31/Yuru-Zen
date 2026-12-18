@@ -9,7 +9,7 @@ const B = (x0, x1, y0, y1, z0, z1) => new THREE.Box3(V(x0, y0, z0), V(x1, y1, z1
 // indoors: [box, label, where]
 const ROOM = {
   tea: [[B(-4.4, -2.95, FL, FL + .5, -9.6, -8.8), '点一碗茶', 'tea!'], [B(-6, -3.4, FL, FL + 2.4, HZ.back, HZ.back + .95), '床之间', 'toko']],
-  study: [[B(2.8, 4.4, FL, FL + .85, -8.95, -8.15), '做我的沙盘', 'tray!'], [B(1.4, 6, FL, FL + 2.4, HZ.back, HZ.back + .95), '书斋', 'shelf']],
+  study: [[B(2.8, 4.4, FL, FL + .85, -8.95, -8.15), '做我的沙盘', 'tray!'], [B(6.2, 7.2, FL, FL + .95, -11.4, -9.7), '坐到书桌前', 'desk!'], [B(1.4, 6, FL, FL + 2.4, HZ.back, HZ.back + .95), '书斋', 'shelf']],
 };
 // outdoors
 const YARD = [
