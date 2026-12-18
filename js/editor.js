@@ -15,7 +15,7 @@ export const CAT = {
   moss: { n: '苔山', make: v => PL.mossMound(1 + (v || 0) % 3, 1.15, .5), r: 1.1, h: .55, ring: 1, g: 'plant' }, bush: { n: '刈込', make: () => PL.bush(1), r: .5, h: .45, ring: 1, g: 'plant' }, azalea: { n: '杜鹃', make: () => PL.bush(2, 1), r: .5, h: .45, ring: 1, g: 'plant' }, fern: { n: '蕨', make: () => PL.fern(1), r: .25, h: .45, ring: 0, g: 'plant' },
   lantern: { n: '春日灯笼', make: PR.lanternTall, r: .36, h: 2.1, ring: 1, g: 'charm', light: 1.33 }, lantern2: { n: '雪见灯笼', make: PR.lanternSnow, r: .5, h: 1.2, ring: 1, g: 'charm', light: .57 }, buddha: { n: '佛', make: PR.buddha, r: .68, h: 2, ring: 1, g: 'charm' }, incense: { n: '莲香', make: PR.incense, r: .42, h: 1.7, ring: 1, g: 'charm' },
   torii: { n: '鸟居', make: PR.torii, r: .25, h: 2.3, ring: 0, g: 'charm' }, pagoda: { n: '五重塔', make: PR.pagoda, r: .58, h: 2.9, ring: 1, g: 'charm' }, bridge: { n: '石桥', make: () => { const b = PR.bridge(2.6, .85, .42, M.stoneW); return b; }, r: .5, h: .9, ring: 0, g: 'charm' }, house: { n: '小庵', make: PR.miniHouse, r: 1, h: 1.6, ring: 1, g: 'charm' },
-  lotus: { n: '莲', make: PR.lotus, r: .45, h: .35, ring: 1, g: 'charm' }, koi: { n: '锦鲤', make: PR.koi, r: .4, h: .3, ring: 0, g: 'charm' }, frog: { n: '蛙', make: PR.frog, r: .32, h: .45, ring: 1, g: 'charm' }, cat: { n: '猫', make: PR.cat, r: .4, h: .35, ring: 0, g: 'charm' },
+  lotus: { n: '莲', make: PR.lotus, lift: .14, float: 1, r: .62, h: .35, ring: 1, g: 'charm' }, koi: { n: '锦鲤', make: PR.koi, r: .4, h: .3, ring: 0, g: 'charm' }, frog: { n: '蛙', make: PR.frog, r: .32, h: .45, ring: 1, g: 'charm' }, cat: { n: '猫', make: PR.cat, r: .4, h: .35, ring: 0, g: 'charm' },
 };
 
 export class Placer {
@@ -26,7 +26,8 @@ export class Placer {
   }
   load(list) { for (const i of this.items) this.root.remove(i.o); this.items = []; this.sel = null; this.mark.visible = false; for (const d of list) this._make(d); this.ring(); }
   _make(d) { const c = CAT[d.id]; if (!c) return; let o = c.make(d.v); if (this.indoor) toInterior(o); const it = { ...d, o, dy: 0, vy: 0 }; o.position.set(d.x, 0, d.z); this.items.push(it); this.root.add(o); this._fit(it); return it; }
-  _fit(it) { it.o.position.set(it.x, this.groundY(it.x, it.z) + it.dy, it.z); it.o.rotation.y = it.r; it.o.scale.setScalar(it.s); if (this.sel === it) { const c = CAT[it.id]; this.mark.position.set(it.x, this.groundY(it.x, it.z) + .05, it.z); this.mark.scale.setScalar(Math.max(.35, c.r * it.s * 1.25)); } }
+  base(it) { const c = CAT[it.id], y = this.groundY(it.x, it.z); return c.float && y < -.2 ? -.1 : y + (c.lift || 0) * (this.indoor ? 1 : .35); }
+  _fit(it) { it.o.position.set(it.x, this.base(it) + it.dy, it.z); it.o.rotation.y = it.r; it.o.scale.setScalar(it.s); if (this.sel === it) { const c = CAT[it.id]; this.mark.position.set(it.x, this.groundY(it.x, it.z) + .05, it.z); this.mark.scale.setScalar(Math.max(.35, c.r * it.s * 1.25)); } }
   data() { return this.items.map(({ id, x, z, r, s, v }) => ({ id, x: +x.toFixed(3), z: +z.toFixed(3), r: +r.toFixed(3), s: +s.toFixed(3), v })); }
   snap() { this.hist.push({ i: this.data(), k: this.sand.strokes.slice() }); if (this.hist.length > 60) this.hist.shift(); }
   undo() { const h = this.hist.pop(); if (!h) return false; this.sand.strokes = h.k; if (JSON.stringify(h.i) !== JSON.stringify(this.data())) this.load(h.i); else this.sand.redraw(); this.save(); return true; }

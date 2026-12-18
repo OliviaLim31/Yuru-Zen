@@ -22,7 +22,7 @@
     <button id="enter" disabled><span id="load">正在醒来</span><em id="pct"></em><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M1 6h31.5L26 1"/></svg></button>
     <p id="ears"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12V8.2a6 6 0 0 1 12 0V12M2 9.4h1.2a1.2 1.2 0 0 1 1.2 1.2v2.2a1.2 1.2 0 0 1-1.2 1.2A1.2 1.2 0 0 1 2 12.8zM14 9.4h-1.2a1.2 1.2 0 0 0-1.2 1.2v2.2a1.2 1.2 0 0 0 1.2 1.2 1.2 1.2 0 0 0 1.2-1.2z"/></svg>戴上耳机，听庭中四时</p>
   </div>
-  <div id="gbtn"><button id="gset" aria-label="设置"><svg viewBox="-10 -10 44 44"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg></button><button id="gsnd" aria-label="音乐" aria-pressed="true"><svg viewBox="0 0 44 44"><path d="M14 19.5v5M18 16.5v11M22 14v16M26 17.5v9M30 19.5v5"/></svg></button><button id="gfull" aria-label="全屏"><svg viewBox="0 0 44 44"><path d="M14.5 19v-4.5H19M25 14.5h4.500V19M29.500 25v4.500H25M19 29.500h-4.500V25"/></svg></button></div>
+  <div id="gbtn"><button id="gset" title="设置" aria-label="设置"><span class="crest" lang="ja" aria-hidden="true">設</span></button><button id="gsnd" title="声音" aria-label="声音" aria-pressed="true"><span class="crest mute" lang="ja" aria-hidden="true">音</span></button><button id="gfull" title="全屏" aria-label="全屏"><span class="crest" lang="ja" aria-hidden="true">全</span></button></div>
 </div>
 
 <div id="hud" hidden>
@@ -32,7 +32,7 @@
     <button data-go="fan"><b>扇</b><i>樱下</i></button>
     <button data-go="study"><b>室</b><i>房间</i></button>
   </nav>
-  <div id="side"><button id="album" title="相册" aria-label="相册"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17"/><rect x="6.5" y="6" width="11" height="9"/></svg></button><button id="set" title="设置" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg></button></div>
+  <div id="side"><button id="album" title="相册" aria-label="相册"><span class="crest" lang="ja" aria-hidden="true">帖</span></button><button id="set" title="设置" aria-label="设置"><span class="crest" lang="ja" aria-hidden="true">設</span></button></div>
   <div id="spot"></div>
   <div id="foot"><p id="hint" role="status" hidden></p><div id="panel"></div></div>
 </div>
@@ -48,10 +48,10 @@
 <div id="opts" hidden><div id="quick">
   <div id="dial"><svg viewBox="0 0 168 84" id="arc" role="slider" tabindex="0" aria-label="时辰" aria-valuemin="0" aria-valuemax="24"><path d="M14 74 A70 70 0 0 1 154 74" class="track"/><g id="ticks"></g><g id="knob"><circle r="19" class="hit"/><circle r="9" class="sun"/><circle r="7.4" cx="3.6" cy="-2.4" class="bite"/></g></svg><output id="clock"></output></div>
   <div id="tools">
-    <button id="flow" aria-pressed="false" title="让时间自己走"><svg viewBox="0 0 24 24"><path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 8s-8 3-8 8M16 4c0 5-8 6-8 8s8 3 8 8"/></svg><span>日夜流转</span></button>
-    <button id="snd" aria-pressed="true" title="音乐开关（M）"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span>声音</span></button>
-    <button id="cap" title="拍立得（C）"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="12" cy="11.5" r="3.6"/><path d="M6 16.5h12"/></svg><span>拍照 C</span></button>
-    <button id="home" title="回到首页"><svg viewBox="0 0 24 24"><path d="M3 6c6 1.600 12 1.600 18 0M5 10.500h14M7.500 7.200V20M16.500 7.200V20"/></svg><span>首页</span></button>
+    <button id="flow" aria-pressed="false" title="让时间自己走"><span class="crest" lang="ja" aria-hidden="true">巡</span><span>日夜流转</span></button>
+    <button id="snd" aria-pressed="true" title="音乐开关（M）"><span class="crest mute" lang="ja" aria-hidden="true">音</span><span>声音</span></button>
+    <button id="cap" title="拍立得（C）"><span class="crest" lang="ja" aria-hidden="true">写</span><span>拍照 C</span></button>
+    <button id="home" title="回到首页"><span class="crest" lang="ja" aria-hidden="true">門</span><span>首页</span></button>
   </div>
 </div></div>
 <script src="js/leaves.js"></script>
