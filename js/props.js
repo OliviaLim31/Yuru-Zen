@@ -60,7 +60,7 @@ export function bridge(L = 4.2, w = 1.25, rise = .62, mat = M.red) {
 }
 // Basin and the bamboo that tips and knocks
 export function tsukubai() {
-  const g = new THREE.Group(), prof = [[.0, .5], [.2, .5], [.235, .53], [.25, .58], [.3, .6], [.42, .56], [.47, .4], [.46, .12], [.4, 0], [0, 0]]; const bg = lathe(prof, 48), p = bg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > .27) { const k = 1 + noise(x * 3 + 2, y * 3, z * 3) * .26; p.setX(i, x * k); p.setZ(i, z * k); } } bg.computeVertexNormals();
+  const g = new THREE.Group(), prof = [[.0, .5], [.2, .5], [.235, .53], [.25, .58], [.3, .6], [.42, .56], [.47, .4], [.46, .12], [.4, 0], [0, 0]]; const bg = lathe(prof.reverse(), 48) /* foot to rim to bowl, so the faces look outwards */, p = bg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > .27) { const k = 1 + noise(x * 3 + 2, y * 3, z * 3) * .26; p.setX(i, x * k); p.setZ(i, z * k); } } bg.computeVertexNormals();
   const k = new Kit(); k.add(M.stone, bg); k.add(M.bamboo, C(.035, .035, 1.15, 14), [-.62, .57, 0]).add(M.bambooDry, C(.028, .028, .72, 14), [-.34, 1.02, 0], [0, 0, Math.PI / 2 - .22]); k.add(M.bamboo, C(.018, .018, .56, 10), [0, .615, .05], [0, .5, Math.PI / 2]).add(M.bambooDry, C(.055, .05, .08, 20), [.22, .65, .16]).add(M.bambooDry, C(.009, .009, .4, 8), [.08, .64, .02], [0, -.75, Math.PI / 2]); g.add(k.build());
   const w = new THREE.Mesh(new THREE.CircleGeometry(.235, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#27393a', roughness: .05, metalness: .1 })); w.position.y = .565; g.add(w); g.userData.spout = V(.02, .94, 0); return g;
 }
