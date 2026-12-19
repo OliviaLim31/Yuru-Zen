@@ -32,8 +32,10 @@ export class Placer {
   data() { return this.items.map(({ id, x, z, r, s, v }) => ({ id, x: +x.toFixed(3), z: +z.toFixed(3), r: +r.toFixed(3), s: +s.toFixed(3), v })); }
   snap() { this.hist.push({ i: this.data(), k: this.sand.strokes.slice() }); if (this.hist.length > 60) this.hist.shift(); }
   undo() { const h = this.hist.pop(); if (!h) return false; this.sand.strokes = h.k; if (JSON.stringify(h.i) !== JSON.stringify(this.data())) this.load(h.i); else this.sand.redraw(); this.save(); return true; }
-  save() { this.ok = store.set(this.key, { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, rings: this.rings }); this.onChange?.(); }
-  restore() { const d = store.get(this.key); if (d?.items) { this.sand.strokes = d.strokes || []; this.sand.pattern = d.pat ?? this.sand.pattern; this.rings = d.rings ?? true; this.load(d.items); return true; } this.load(this.defaults); return false; }
+  all() { return { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, rings: this.rings }; }
+  save() { this.ok = store.set(this.key, this.all()); this.onChange?.(); }
+  put(d) { this.sand.strokes = (d.strokes || []).map(s => ({ ...s, p: s.p.slice() })); this.sand.pattern = d.pat ?? this.sand.pattern; this.rings = d.rings ?? true; this.load(d.items); }
+  restore() { const d = store.get(this.key); if (d?.items) { this.put(d); return true; } this.load(this.defaults); return false; }
   // Put something in the roomiest spot near (x, z) without touching what is already there
   tuck(id, x, z) { const c = CAT[id]; let best = null, top = 0; for (let a = -7; a <= 7; a += .35) for (let b = -4.4; b <= 4.4; b += .35) { const [p, q] = this.inside(a, b); if (Math.hypot(p - a, q - b) > .01) continue; let f = 1.3, hid = 0; for (const i of this.items) { const k = CAT[i.id], R = (k.g === 'plant' && k.h > 2 ? 1.75 : k.r) * i.s; f = Math.min(f, Math.hypot(i.x - p, i.z - q) - R - c.r); if (k.h * i.s > 1 && i.z > q && Math.abs(i.x - p) < R + c.r) hid = 1; } const s = f - hid - .13 * Math.abs(p - x) - .13 * Math.abs(q - z) + 2; if (f > .05 && s > top) { top = s; best = [p, q]; } } if (!best) return; const it = this._make({ id, x: best[0], z: best[1], r: 0, s: 1.22, v: 0 }); this.ring(); this.save(); return it; }
   reset() { this.snap(); this.sand.strokes = []; this.load(this.defaults); this.save(); }
