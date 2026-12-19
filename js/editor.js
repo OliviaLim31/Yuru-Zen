@@ -20,32 +20,35 @@ export const CAT = {
 };
 
 export class Placer {
-  constructor({ key, root, sand, bounds, groundY = () => 0, staticRings = [], indoor = false, defaults = [], avoid }) {
-    Object.assign(this, { key, root, sand, bounds, groundY, staticRings, indoor, defaults, avoid, items: [], sel: null, hist: [], rings: true, onChange: null });
+  constructor({ key, root, sand, bounds, groundY = () => 0, staticRings = [], indoor = false, defaults = [], avoid, wet = true }) {
+    Object.assign(this, { key, root, sand, bounds, groundY, staticRings, indoor, defaults, avoid, items: [], sel: null, hist: [], wet, onChange: null }); // wet: does something newly set down get ripples raked round it
     this.mark = new THREE.Mesh(new THREE.RingGeometry(.94, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, .42, .3), transparent: true, opacity: .9, depthTest: false })); this.mark.visible = false; this.mark.renderOrder = 20; root.add(this.mark);
     this.proxy = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12)); this._c = V();
   }
   load(list) { for (const i of this.items) this.root.remove(i.o); this.items = []; this.sel = null; this.mark.visible = false; for (const d of list) this._make(d); this.ring(); }
-  _make(d) { const c = CAT[d.id]; if (!c) return; let o = c.make(d.v); if (this.indoor) toInterior(o); const it = { ...d, o, dy: 0, vy: 0 }; o.position.set(d.x, 0, d.z); this.items.push(it); this.root.add(o); this._fit(it); return it; }
+  _make(d) { const c = CAT[d.id]; if (!c) return; let o = c.make(d.v); if (this.indoor) toInterior(o); const it = { ...d, w: d.w ?? 1, o, dy: 0, vy: 0 }; o.position.set(d.x, 0, d.z); this.items.push(it); this.root.add(o); this._fit(it); return it; }
   base(it) { const c = CAT[it.id], y = this.groundY(it.x, it.z); return c.float && y < -.2 ? -.1 : y + (c.lift || 0) * (this.indoor ? 1 : .35); }
   _fit(it) { it.o.position.set(it.x, this.base(it) + it.dy, it.z); it.o.rotation.y = it.r; it.o.scale.setScalar(it.s); if (this.sel === it) { const c = CAT[it.id]; this.mark.position.set(it.x, this.groundY(it.x, it.z) + .05, it.z); this.mark.scale.setScalar(Math.max(.35, c.r * it.s * 1.25)); } }
-  data() { return this.items.map(({ id, x, z, r, s, v }) => ({ id, x: +x.toFixed(3), z: +z.toFixed(3), r: +r.toFixed(3), s: +s.toFixed(3), v })); }
+  data() { return this.items.map(({ id, x, z, r, s, v, w }) => ({ id, x: +x.toFixed(3), z: +z.toFixed(3), r: +r.toFixed(3), s: +s.toFixed(3), v, w })); }
   snap() { this.hist.push({ i: this.data(), k: this.sand.strokes.slice() }); if (this.hist.length > 60) this.hist.shift(); }
   undo() { const h = this.hist.pop(); if (!h) return false; this.sand.strokes = h.k; if (JSON.stringify(h.i) !== JSON.stringify(this.data())) this.load(h.i); else this.sand.redraw(); this.save(); return true; }
-  all() { return { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, rings: this.rings }; }
+  all() { return { items: this.data(), strokes: this.sand.strokes, pat: this.sand.pattern, wet: this.wet }; }
   save() { this.ok = store.set(this.key, this.all()); this.onChange?.(); }
-  put(d) { this.sand.strokes = (d.strokes || []).map(s => ({ ...s, p: s.p.slice() })); this.sand.pattern = d.pat ?? this.sand.pattern; this.rings = d.rings ?? true; this.load(d.items); }
+  put(d) { this.sand.strokes = (d.strokes || []).map(s => ({ ...s, p: s.p.slice() })); this.sand.pattern = d.pat ?? this.sand.pattern; this.wet = d.wet ?? this.wet; this.load(d.rings === false ? d.items.map(i => ({ ...i, w: i.w ?? 0 })) : d.items); } // trays from before ripples were per stone: one switch for all
   restore() { const d = store.get(this.key); if (d?.items) { this.put(d); return true; } this.load(this.defaults); return false; }
   // Put something in the roomiest spot near (x, z) without touching what is already there
   tuck(id, x, z) { const c = CAT[id]; let best = null, top = 0; for (let a = -7; a <= 7; a += .35) for (let b = -4.4; b <= 4.4; b += .35) { const [p, q] = this.inside(a, b); if (Math.hypot(p - a, q - b) > .01) continue; let f = 1.3, hid = 0; for (const i of this.items) { const k = CAT[i.id], R = (k.g === 'plant' && k.h > 2 ? 1.75 : k.r) * i.s; f = Math.min(f, Math.hypot(i.x - p, i.z - q) - R - c.r); if (k.h * i.s > 1 && i.z > q && Math.abs(i.x - p) < R + c.r) hid = 1; } const s = f - hid - .13 * Math.abs(p - x) - .13 * Math.abs(q - z) + 2; if (f > .05 && s > top) { top = s; best = [p, q]; } } if (!best) return; const it = this._make({ id, x: best[0], z: best[1], r: 0, s: 1.22, v: 0 }); this.ring(); this.save(); return it; }
   reset() { this.snap(); this.sand.strokes = []; this.load(this.defaults); this.save(); }
-  ring() { const sp = this.sand.spacing, C = this.items.filter(i => this.rings && CAT[i.id].ring).sort((a, b) => b.s - a.s).map(i => { const r = CAT[i.id].r * i.s; return [i.x, i.z, r, clamp(Math.round(r * 1.1 / sp + 2), 2, 5) * sp]; }); this.sand.setCircles([...this.staticRings, ...C]); }
+  ring() { const sp = this.sand.spacing, C = this.items.filter(i => i.w && CAT[i.id].ring).sort((a, b) => b.s - a.s).map(i => { const r = CAT[i.id].r * i.s; return [i.x, i.z, r, clamp(Math.round(r * 1.1 / sp + 2), 2, 5) * sp]; }); this.sand.setCircles([...this.staticRings, ...C]); }
   inside(x, z) { const b = this.bounds; if (b.round) { const d = Math.hypot(x, z), R = b.round; return d > R ? [x * R / d, z * R / d] : [x, z]; } return [clamp(x, b.x0, b.x1), clamp(z, b.z0, b.z1)]; }
-  add(id, x, z, drop = true) { this.snap(); const n = this.items.filter(i => i.id === id).length; [x, z] = this.inside(x, z); let t = 0; while (this.items.some(i => Math.hypot(i.x - x, i.z - z) < (CAT[i.id].r * i.s + CAT[id].r) * .8) && t < 60) { t++; const a = t * 2.4, q = Math.sqrt(t) * .55; const p = this.inside(x + Math.cos(a) * q, z + Math.sin(a) * q); if (!this.items.some(i => Math.hypot(i.x - p[0], i.z - p[1]) < (CAT[i.id].r * i.s + CAT[id].r) * .8)) { [x, z] = p; break; } } const it = this._make({ id, x, z, r: n * .9, s: 1, v: n }); if (drop) { it.dy = 1.1; it.vy = 0; } this.select(it); this.ring(); this.save(); return it; }
+  add(id, x, z, drop = true) { this.snap(); const n = this.items.filter(i => i.id === id).length; [x, z] = this.inside(x, z); let t = 0; while (this.items.some(i => Math.hypot(i.x - x, i.z - z) < (CAT[i.id].r * i.s + CAT[id].r) * .8) && t < 60) { t++; const a = t * 2.4, q = Math.sqrt(t) * .55; const p = this.inside(x + Math.cos(a) * q, z + Math.sin(a) * q); if (!this.items.some(i => Math.hypot(i.x - p[0], i.z - p[1]) < (CAT[i.id].r * i.s + CAT[id].r) * .8)) { [x, z] = p; break; } } const it = this._make({ id, x, z, r: n * .9, s: 1, v: n, w: this.wet ? 1 : 0 }); if (drop) { it.dy = 1.1; it.vy = 0; } this.select(it); this.ring(); this.save(); return it; }
   select(it) { this.sel = it; this.mark.visible = !!it; if (it) this._fit(it); this.onSelect?.(it); }
   pick(ray) { let best = null, bd = 1e9; for (const it of this.items) { const c = CAT[it.id]; this.proxy.position.set(it.x, this.groundY(it.x, it.z) + c.h * it.s / 2, it.z); const pr = Math.max(.28, c.g === 'plant' && c.h > 2 ? .55 : c.r) * it.s; this.proxy.scale.set(pr, c.h * it.s, pr); this.proxy.updateMatrix(); this.proxy.matrixWorld.multiplyMatrices(this.root.matrixWorld, this.proxy.matrix); const h = ray.intersectObject(this.proxy); if (h[0] && h[0].distance < bd) { bd = h[0].distance; best = it; } } return best; }
   drag(it, x, z) { [x, z] = this.inside(x, z); it.x = x; it.z = z; this._fit(it); const n = performance.now(); if (!this._rt || n - this._rt > 50) { this._rt = n; this.ring(); } }
   turn(a) { const i = this.sel; if (i) { i.r += a; this._fit(i); } } size(k) { const i = this.sel; if (i) { i.s = clamp(i.s * k, .35, 2.4); this._fit(i); this.ring(); } }
+  get rings() { const L = this.items.filter(i => CAT[i.id].ring); return L.length ? L.some(i => i.w) : this.wet; }
+  set rings(on) { this.snap(); this.wet = on; for (const i of this.items) i.w = on ? 1 : 0; this.ring(); this.save(); }
+  ripple() { const i = this.sel; if (!i) return; this.snap(); i.w = i.w ? 0 : 1; this.ring(); this.save(); }
   remove() { const i = this.sel; if (!i) return; this.snap(); this.root.remove(i.o); this.items.splice(this.items.indexOf(i), 1); this.select(null); this.ring(); this.save(); }
   tick(dt) { let mv = false; for (const i of this.items) if (i.dy > 0 || i.vy) { i.vy -= 16 * dt; i.dy += i.vy * dt; if (i.dy <= 0) { i.dy = 0; if (i.vy < -2.4) { i.vy *= -.16; this.onLand?.(i); } else i.vy = 0; } this._fit(i); mv = true; } return mv; }
 }
