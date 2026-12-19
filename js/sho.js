@@ -11,7 +11,9 @@ export const SUTRAS = {
   kaijing: ['开经偈', '无上甚深微妙法百千万劫难遭遇我今见闻得受持愿解如来真实义', 4, 7], guanyin: ['十句观音经', '观世音南无佛与佛有因与佛有缘佛法僧缘常乐我净朝念观世音暮念观世音念念从心起念念不离心', 6, 7],
   xin: ['般若心经', '观自在菩萨行深般若波罗蜜多时照见五蕴皆空度一切苦厄舍利子色不异空空不异色色即是空空即是色受想行识亦复如是舍利子是诸法空相不生不灭不垢不净不增不减是故空中无色无受想行识无眼耳鼻舌身意无色声香味触法无眼界乃至无意识界无无明亦无无明尽乃至无老死亦无老死尽无苦集灭道无智亦无得以无所得故菩提萨埵依般若波罗蜜多故心无挂碍无挂碍故无有恐怖远离颠倒梦想究竟涅槃三世诸佛依般若波罗蜜多故得阿耨多罗三藐三菩提故知般若波罗蜜多是大神咒是大明咒是无上咒是无等等咒能除一切苦真实不虚故说般若波罗蜜多咒即说咒曰揭谛揭谛波罗揭谛波罗僧揭谛菩提萨婆诃', 5, 7],
 };
-const INK = '#15120f', RED = '#b3321f', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], WRITE = .052, ML = .055, MR = .03, MT = .03, LIVE = 320;
+const INK = '#15120f', RED = '#b3321f', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], WRITE = .014, ML = .055, MR = .03, MT = .03, LIVE = 420, TURNS = 5;
+// the way through, shown along the bottom like the steps of making tea
+export const STEPS = [['选经', ['pick', 'open']], ['滴水', ['water']], ['磨墨', ['grind']], ['取笔', ['take']], ['蘸墨', ['dip']], ['书写', ['write']], ['落印', ['seal', 'done']]];
 
 // ---------- characters ----------
 let DATA = null; const glyphs = new Map();
@@ -40,6 +42,7 @@ export class Sho {
     // brush: the origin is the tip
     const b = this.brush = new THREE.Group(), bk = new Kit(); bk.add(M.bambooDry, new THREE.CylinderGeometry(.0034, .0042, .165, 14), [0, .123, 0]).add(M.barkDark, new THREE.CylinderGeometry(.0044, .0046, .011, 14), [0, .042, 0]).add(M.bronze, new THREE.TorusGeometry(.0034, .0008, 6, 14), [0, .206, 0], [Math.PI / 2, 0, 0]); b.add(toInterior(bk.build())); this.hairs = new THREE.Mesh(lathe([[0, 0], [.0009, .0025], [.0027, .009], [.0046, .019], [.0049, .028], [.0041, .038], [0, .038]], 22), std({ color: '#e8dcc0', vertexColors: true })); this.hairs.castShadow = this.hairs.receiveShadow = true; b.add(this.hairs); this.wet = 0; this.paintHairs(0); g.add(b);
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(.05, .05).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(canvas(64, 64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); })) })); this.blob.material.userData.noInterior = true; this.blob.renderOrder = 4; this.blob.visible = false; g.add(this.blob);
+    this.gc = canvas(256, 256); this.gt = canvasTex(this.gc); this.guide = new THREE.Mesh(new THREE.PlaneGeometry(.12, .12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.gt, transparent: true, depthWrite: false, toneMapped: false })); this.guide.material.userData.noInterior = true; this.guide.renderOrder = 12; this.guide.visible = false; g.add(this.guide);
     this.pose = { p: V(), q: new THREE.Quaternion() }; this.restPose(); b.position.copy(this.pose.p); b.quaternion.copy(this.pose.q); this.homes();
     // felt, sheet and the cell being written
     this.felt = new THREE.Mesh(rbox(.56, .0024, .5, .001), std({ color: '#4a4f4c', roughness: 1 })); this.felt.position.set(0, .0012, .03); this.felt.receiveShadow = true; g.add(this.felt);
@@ -84,7 +87,7 @@ export class Sho {
     const per = this.C * this.R; this.lay(this.C, this.R, this.size, 200, Math.floor(n / per) * per); for (let i = 0; this.n0 + i < n; i++) this.bake(i); }
 
   // ---------- steps ----------
-  set(s) { this.stage = s; this.t = 0; const key = { pick: 'focus', open: 'shoBook', water: 'shoStone', grind: 'shoStone', take: 'shoStone', dip: 'shoStone', write: 'shoWrite', seal: 'shoSheet', done: 'shoSheet' }[s]; if (key !== this.key) { this.key = key; this.ctx.go(key); } this.ctx.refresh(); }
+  set(s) { this.stage = s; this.t = 0; if (s === 'water') this.pour = false; const key = { pick: 'focus', open: 'shoBook', water: 'shoStone', grind: 'shoStone', take: 'shoStone', dip: 'shoStone', write: 'shoWrite', seal: 'shoSheet', done: 'shoSheet' }[s]; if (key !== this.key) { this.key = key; this.ctx.go(key); } this.ctx.refresh(); }
   enter() { this.on = true; this.key = 'focus'; this.auto = false; this.act = null; this.want = 0; this.stage = 'pick'; this.ink = 0; this.grind = 0; this.petals.visible = false; if (!DATA) import('./strokes.js').then(m => { DATA = m.default; }, () => this.ctx.say('笔画资料没有载入，请检查网络后再试')).then(() => this.ctx.refresh()); }
   get ready() { return !!DATA; }
   exit() { this.keep(); this.on = false; this.want = 0; this.act = null; this.press = false; this.ctx.audio.rake(0); this.restPose(); this.homes(); this.pool.visible = false; this.seal.visible = this.petals.visible = false; this.wet = 0; }
@@ -98,38 +101,44 @@ export class Sho {
   startWrite() { this.k = this.i = 0; this.gap = .5; this.set('write'); this.marks(); }
   marks() { this.drawPage(this.pL, 1); this.drawPage(this.pR, 0); }
   turn() { const c = (a, b) => { a.c.getContext('2d').drawImage(b.c, 0, 0); a.t.needsUpdate = true; }; c(this.lF, this.pL); this.drawPage(this.lB, 0); this.drawPage(this.pL, 1); this.flip(() => c(this.pR, this.lB)); this.ctx.audio.sfx('paper'); }
+  drip() { if (this.stage !== 'water' || this.pour) return; this.pour = true; this.t = 0; this.ctx.audio.sfx('wood'); this.ctx.refresh(); }
   take() { if (this.stage !== 'take') return; this.ctx.audio.sfx('wood'); this.set('dip'); }
   dip() { if (this.act || !['dip', 'write'].includes(this.stage)) return; this.act = { t: 0 }; this.press = false; }
-  mill(v) { if (this.stage !== 'grind') return; this.grind = Math.min(1, this.grind + v); if (this.grind >= 1) { this.milling = false; this.ctx.audio.rake(0); this.homes(); this.ctx.audio.sfx('stone'); this.set('take'); } }
+  mill(v) { if (this.stage !== 'grind') return; const n = Math.floor(this.grind * TURNS + .02); this.grind = Math.min(1, this.grind + v); if (this.grind < 1 && Math.floor(this.grind * TURNS + .02) > n) this.ctx.refresh(); if (this.grind >= 1) { this.milling = false; this.ctx.audio.rake(0); this.homes(); this.ctx.audio.sfx('stone'); this.set('take'); } }
 
   // ---------- hand ----------
   local(ray, y = .004) { const p = ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), -(this.g.position.y + y)), V()); return p && this.g.worldToLocal(p); }
   near(p, [x, , z], a, b) { return p && Math.abs(p.x - x) < a && Math.abs(p.z - z) < b; }
-  hot(ray) { if (!this.on || this.act) return false; const p = this.local(ray, .012); if (this.stage === 'grind') return this.near(p, STONE, .075, .1) || this.near(p, [.413, 0, 0], .025, .06); if (this.stage === 'take') return this.near(p, [.33, 0, .152], .13, .03); if (this.stage === 'dip') return this.near(p, STONE, .07, .09); return this.stage === 'write' && this.near(p, STONE, .06, .085); }
+  hot(ray) { if (!this.on || this.act) return false; const p = this.local(ray, .012); if (this.stage === 'water') return !this.pour && (this.near(p, [.415, 0, -.085], .05, .05) || this.near(p, STONE, .07, .09)); if (this.stage === 'grind') return this.near(p, STONE, .095, .12) || this.near(p, [.413, 0, 0], .025, .06); if (this.stage === 'take') return this.near(p, [.33, 0, .152], .14, .05); if (this.stage === 'dip') return this.near(p, STONE, .09, .11); return this.stage === 'write' && this.near(p, STONE, .06, .085); }
   down(ray) {
     if (this.act) return true; const p = this.local(ray); if (!p) return false; const hot = this.hot(ray);
-    if (this.stage === 'grind') { if (!hot) return false; this.held = true; this.milling = false; this.ma = null; this.move(ray); return true; }
-    if (this.stage === 'take') { if (hot) this.take(); return hot; } if (this.stage === 'dip') { if (hot) this.dip(); return hot; }
-    if (this.stage === 'write') { if (hot) { this.dip(); return true; } if (this.auto) { this.auto = false; this.ctx.refresh(); } this.press = true; this.got = 0; this.trace(p); return true; } return false;
+    if (this.stage === 'water') { if (hot) this.drip(); else this.nudge = 1; return hot; }
+    if (this.stage === 'grind') { if (!hot) { this.nudge = 1; this.ctx.say('要按在砚台上发光的圆圈里，再打圈'); return false; } this.held = true; this.milling = false; this.ma = null; this.move(ray); return true; }
+    if (this.stage === 'take') { if (hot) this.take(); else this.nudge = 1; return hot; } if (this.stage === 'dip') { if (hot) this.dip(); else this.nudge = 1; return hot; }
+    if (this.stage === 'write') { if (hot) { this.dip(); return true; } if (this.auto) { this.auto = false; this.ctx.refresh(); } this.press = this.fresh = true; this.got = 0; this.lp = null; this.trace(p); return true; } return false;
   }
   move(ray) {
     const p = this.local(ray, this.stage === 'grind' ? .016 : .004); if (!p) return; this.ptr = p;
-    if (this.stage === 'grind' && this.held) { const x = p.x - STONE[0], z = p.z - STONE[2] - .016, a = Math.atan2(z, x); if (this.ma !== null && Math.hypot(x, z) > .003) { const d = Math.atan2(Math.sin(a - this.ma), Math.cos(a - this.ma)); if (Math.abs(d) < 1.6) { this.mill(Math.abs(d) / TAU / 9); this.rub = Math.min(1, (this.rub || 0) + Math.abs(d) * .5); } } this.ma = a; this.mp = [clamp(x, -.023, .023), clamp(z, -.03, .03)]; }
+    if (this.stage === 'grind' && this.held) { const x = p.x - STONE[0], z = p.z - STONE[2] - .016, a = Math.atan2(z, x); if (this.ma !== null && Math.hypot(x, z) > .003) { const d = Math.atan2(Math.sin(a - this.ma), Math.cos(a - this.ma)); if (Math.abs(d) < 2.4) { this.mill(Math.abs(d) / TAU / TURNS); this.rub = Math.min(1, (this.rub || 0) + Math.abs(d) * .5); } } this.ma = a; this.mp = [clamp(x, -.023, .023), clamp(z, -.03, .03)]; }
     if (this.stage === 'write' && this.press) this.trace(p);
   }
-  up() { this.held = false; if (this.press && this.stage === 'write') { const m = this.stroke(); if (m && (this.i > m.length * .6 || this.got && m.length < 16)) this.finish(); } this.press = false; }
+  up() { this.held = false; if (this.press && this.stage === 'write') { const m = this.stroke(); if (m && this.got && (this.i > m.length * .4 || m.length < 18)) this.finish(); } this.press = false; }
   stroke() { return this.n < this.text.length ? glyph(this.text[this.n]).m[this.k] : null; }
   // Where the finger is, in the units the strokes are drawn in
   unit(p) { const [x, z] = this.at(this.n - this.n0), k = this.cell * .86 / 1024; return [(p.x - x) / k + 512, 900 - ((p.z - (this.sheet.position.z + z)) / k + 512)]; }
-  trace(p) { // ink follows the hand along the stroke, and only forwards
-    const m = this.stroke(); if (!m || this.act || this.gap > 0) return; const [x, y] = this.unit(p), near = this.i ? 210 : 175; let best = -1, bd = near; for (let j = this.i; j < Math.min(m.length, this.i + 24); j++) { const d = Math.hypot(m[j][0] - x, m[j][1] - y); if (d < bd - .01 || d < bd + 6 && j < this.i + 10) { if (d < bd) bd = d; best = j; } } if (best < 0) return; if (best > this.i || !this.got) { this.got = 1; this.rub = 1; } this.i = Math.max(this.i, best); if (this.i >= m.length - 3) this.finish();
+  trace(p) { // Ink follows a loose hand: moving roughly the way the stroke goes is enough, wherever in the square the finger is. It only runs forwards.
+    const m = this.stroke(), q = this.lp, k = this.cell * .86 / 1024; this.lp = [p.x, p.z]; if (!m || this.act || this.gap > 0) return; const [x, y] = this.unit(p), L = m.length - 1, i0 = Math.floor(this.i);
+    if (!this.got) { if (!this.fresh && Math.hypot(m[i0][0] - x, m[i0][1] - y) > 260) return; this.got = 1; this.rub = 1; this.fresh = false; return; } // a new press may land anywhere; a hand that never lifted comes to the next red dot first
+    let to = this.i, bd = 230; for (let j = i0; j <= Math.min(L, i0 + 22); j++) { const d = Math.hypot(m[j][0] - x, m[j][1] - y); if (d < bd) { bd = d; to = j; } }
+    if (q) { const dx = (p.x - q[0]) / k, dy = -(p.z - q[1]) / k; let v = 0; for (const s of [0, 6, 12, 18]) { const a = Math.max(0, Math.min(L - 1, i0 + s)), b = Math.min(L, a + 7), c = Math.max(0, b - 7), ex = m[b][0] - m[c][0], ey = m[b][1] - m[c][1], e = Math.hypot(ex, ey) || 1; v = Math.max(v, (dx * ex + dy * ey) / e); } to = Math.max(to, this.i + Math.min(40, v * 1.2 / 11)); }
+    if (to > this.i) { this.rub = 1; this.i = Math.min(L, to); } if (this.i >= L * .86) this.finish();
   }
   finish() { // the stroke is down; on to the next stroke, character, page
-    this.ink = Math.max(0, this.ink - .009); this.k++; this.i = 0; this.got = 0; this.press = false; this.gap = this.auto ? .07 : 0; const G = glyph(this.text[this.n]); if (this.k < G.s.length) return; this.bake(this.n - this.n0, this.alpha()); this.k = 0; this.n++; this.gap = .16; this.press = false; this.keep(); if (this.n >= this.text.length) return this.complete();
+    this.ink = Math.max(0, this.ink - .009); this.k++; this.i = 0; this.got = 0; this.fresh = false; this.gap = this.auto ? .07 : .05; const G = glyph(this.text[this.n]); if (this.k < G.s.length) return; this.bake(this.n - this.n0, this.alpha()); this.k = 0; this.n++; this.gap = .2; this.keep(); if (this.n >= this.text.length) return this.complete();
     if (this.n - this.n0 >= this.C * this.R) { this.n0 = this.n; this.turn(); this.sheetOut = 1; } else this.marks(); this.ctx.refresh();
   }
   alpha() { return lerp(.7, .95, smooth(0, .35, this.ink)); }
-  complete() { this.auto = false; this.ctx.audio.rake(0); this.done[this.id] = 0; store.set('sho', this.done); this.restPose(); if (this.text.length > this.C * this.R) { this.lay(Math.ceil(this.text.length / 17), 17, .49 / 17, 88, 0); for (let i = 0; i < this.text.length; i++) this.bake(i); } this.live.visible = false; this.set('seal'); } // a long sutra is shown whole, seventeen to a line as the old copyists wrote
+  complete() { this.auto = this.press = false; this.ctx.audio.rake(0); this.done[this.id] = 0; store.set('sho', this.done); this.restPose(); if (this.text.length > this.C * this.R) { this.lay(Math.ceil(this.text.length / 17), 17, .49 / 17, 88, 0); for (let i = 0; i < this.text.length; i++) this.bake(i); } this.live.visible = false; this.set('seal'); } // a long sutra is shown whole, seventeen to a line as the old copyists wrote
 
   // ---------- seal and petals ----------
   buildSeal() {
@@ -138,9 +147,23 @@ export class Sho {
   }
   stamp() { const g = this.sc.getContext('2d'), k = this.q / this.cell, w = .023 * k, x = ML * .5 * k - w / 2, y = this.sc.height - MT * k - w - .002 * k; g.save(); g.fillStyle = '#b5301e'; g.globalAlpha = .93; g.beginPath(); g.roundRect(x, y, w, w, w * .08); g.fill(); g.restore(); draw(g, '禅', x + w * .06, y + w * .06, w * .88, '#fbf3e2'); this.st.needsUpdate = true; this.stamped = true; }
 
+  // ---------- showing the way ----------
+  drawGuide(t, dt) {
+    const s = this.stage, G = this.guide, at = this.act || this.milling ? null : s === 'water' && !this.pour ? [.412, .05, -.085] : s === 'grind' ? [STONE[0], .0232, STONE[2] + .016] : s === 'take' ? [.318, .03, .152] : s === 'dip' ? [WELL[0], .026, WELL[2]] : null;
+    this.ga = damp(this.ga || 0, at && this.on ? 1 : 0, 7, dt); G.visible = this.ga > .02; if (!at || !G.visible) { G.material.opacity = this.ga; return; } this.nudge = damp(this.nudge || 0, 0, 4, dt);
+    G.position.set(...at); G.material.opacity = this.ga; G.material.depthTest = s === 'grind'; G.scale.setScalar(1 + Math.sin(this.nudge * 9) * .12 * this.nudge); const g = this.gc.getContext('2d'); g.clearRect(0, 0, 256, 256); g.lineCap = 'round';
+    if (s === 'grind') { // a track to follow, the light that runs ahead on it, and in red how far the ink has come
+      const rx = 60, ry = 74, P = a => [128 + Math.cos(a) * rx, 128 + Math.sin(a) * ry], arc = (a, b, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(128, 128, rx, ry, 0, a, b); g.stroke(); }, h = (t * 2.5) % TAU;
+      arc(0, TAU, 17, 'rgba(250,240,215,.16)'); g.setLineDash([9, 12]); arc(0, TAU, 2.5, 'rgba(250,240,215,.75)'); g.setLineDash([]); if (this.grind > .01) arc(-Math.PI / 2, -Math.PI / 2 + TAU * this.grind, 7, '#e2553c');
+      for (let i = 0; i < 14; i++) arc(h - .09 * (i + 1), h - .09 * i, 9 - i * .45, `rgba(255,226,150,${(1 - i / 14) * (this.held ? .4 : .9)})`);
+      const [x, y] = P(h), d = Math.atan2(Math.cos(h) * ry, -Math.sin(h) * rx); g.save(); g.translate(x, y); g.rotate(d); g.fillStyle = '#ffe9b4'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-8, -13); g.lineTo(-8, 13); g.fill(); g.restore();
+    } else { for (const o of [0, .5]) { const q = (t * .7 + o) % 1; g.strokeStyle = `rgba(226,85,60,${(1 - q) * .95})`; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 26 + q * 66, 0, TAU); g.stroke(); } g.strokeStyle = 'rgba(255,244,222,.95)'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 24, 0, TAU); g.stroke(); }
+    this.gt.needsUpdate = true;
+  }
+
   // ---------- every frame ----------
   tick(t, dt) {
-    this.show = damp(this.show, this.want || 0, 6, dt); const vis = this.show > .02; for (const p of this.props) p.visible = vis; if (vis) { const s = this.show; this.felt.scale.setScalar(lerp(.6, 1, s)); this.sheet.scale.setScalar(lerp(.5, 1, s)); const b = this.stage === 'seal' || this.stage === 'done' ? (this.bookS = damp(this.bookS ?? 1, 0, 5, dt)) : (this.bookS = 1); this.book.scale.setScalar(Math.max(.001, s * b)); this.book.visible = b > .02; }
+    this.show = damp(this.show, this.want || 0, 6, dt); const vis = this.show > .02; for (const p of this.props) p.visible = vis; if (vis) { const s = this.show; this.felt.scale.setScalar(lerp(.6, 1, s)); this.sheet.scale.setScalar(lerp(.5, 1, s)); const b = this.stage === 'seal' || this.stage === 'done' ? (this.bookS = damp(this.bookS ?? 1, 0, 5, dt)) : (this.bookS = 1); const w = this.bw = damp(this.bw || 0, this.stage === 'write' ? 1 : 0, 4, dt); this.book.scale.setScalar(Math.max(.001, s * b * lerp(1, .82, w))); this.book.position.z = lerp(-.172, -.146, w); this.book.visible = b > .02; }
     const a = this.ctx.audio, b = this.brush; this.rub = (this.rub || 0) * Math.exp(-dt * 7);
     if (this.on) {
       this.t = (this.t || 0) + dt; const T = this.t; this.gap = Math.max(0, (this.gap || 0) - dt);
@@ -148,9 +171,9 @@ export class Sho {
       if (this.stage === 'open') { // cover over, two leaves after it, then the first page of text
         if (T > 1.5 && this.coverT < 1) { if (!this.cs) { this.cs = 1; a.sfx('fan'); } this.setCover(Math.min(1, this.coverT + dt / 1.15)); if (this.coverT >= 1) { this.cs = 0; this.flip(); this.flip(() => this.turn()); this.opened = T; } }
         if (this.coverT >= 1 && !this.flips.length && T > this.opened + 3.4) this.set('water'); }
-      if (this.stage === 'water' && this.t === T) { const q = clamp((T - .9) / 2.2), j = this.jar; j.position.set(lerp(.415, STONE[0] + .03, smooth(0, .3, q) - smooth(.78, 1, q)), .062 * (smooth(0, .25, q) - smooth(.8, 1, q)), lerp(-.085, WELL[2], smooth(0, .3, q) - smooth(.78, 1, q))); j.rotation.z = .95 * (smooth(.28, .45, q) - smooth(.68, .8, q)); if (q > .46) { if (!this.pool.visible) { this.pool.visible = true; this.drops = 0; } if (this.drops < 3 && q > .46 + this.drops * .08) { this.drops++; a.sfx('dip'); } } if (q >= 1) { this.homes(); this.set('grind'); } }
+      if (this.stage === 'water' && this.pour && this.t === T) { const q = clamp((T - .1) / 2.2), j = this.jar; j.position.set(lerp(.415, STONE[0] + .03, smooth(0, .3, q) - smooth(.78, 1, q)), .062 * (smooth(0, .25, q) - smooth(.8, 1, q)), lerp(-.085, WELL[2], smooth(0, .3, q) - smooth(.78, 1, q))); j.rotation.z = .95 * (smooth(.28, .45, q) - smooth(.68, .8, q)); if (q > .46) { if (!this.pool.visible) { this.pool.visible = true; this.drops = 0; } if (this.drops < 3 && q > .46 + this.drops * .08) { this.drops++; a.sfx('dip'); } } if (q >= 1) { this.homes(); this.set('grind'); } }
       if (this.stage === 'grind') { const go = this.held || this.milling; if (this.milling) { this.mp = [Math.cos(t * 5.2) * .019, Math.sin(t * 5.2) * .026]; this.rub = .8; this.mill(dt / 5); } if (this.stage === 'grind') { const s = this.stick, m = this.mp || [0, 0], q = go ? 1 : 0; this.lift = damp(this.lift || 0, q, 9, dt); const l = this.lift; s.position.set(lerp(.413, STONE[0] + m[0], l), lerp(.0052, .0178, l) + Math.sin(l * Math.PI) * .03, lerp(.034, STONE[2] + .016 + m[1], l)); s.rotation.set(lerp(-Math.PI / 2, -.16, l), 0, lerp(0, -.12, l)); } }
-      if (this.pool.visible) { const g = this.grind, c = this.pool.material; const w = this.stage === 'water' ? clamp(this.t - 1.9, 0, 1) : 1; c.color.set('#8fa3a3').lerp(new THREE.Color('#0c0b0b'), smooth(0, .75, g)); c.opacity = lerp(.35, .985, smooth(0, .6, g)) * w; this.pool.position.y = lerp(.0132, .0172, smooth(0, 1, g) * .6 + w * .4); }
+      if (this.pool.visible) { const g = this.grind, c = this.pool.material; const w = this.stage === 'water' ? clamp(this.t - 1.1, 0, 1) : 1; c.color.set('#8fa3a3').lerp(new THREE.Color('#0c0b0b'), smooth(0, .75, g)); c.opacity = lerp(.35, .985, smooth(0, .6, g)) * w; this.pool.position.y = lerp(.0132, .0172, smooth(0, 1, g) * .6 + w * .4); }
       // brush
       const P = this.pose, hand = (x, y, z, lz = -.3, lx = .2) => { P.p.set(x, y, z); P.q.setFromEuler(new THREE.Euler(lx, 0, lz)); }; let k = 10;
       if (this.act) { const A = this.act; A.t += dt / 1.35; const q = A.t, w = [WELL[0], 0, WELL[2]]; if (q < .3) hand(w[0], .07, w[2]); else if (q < .72) { hand(w[0] + Math.cos(q * 22) * .008, .0185, w[2] + Math.sin(q * 22) * .008); if (!A.s) { A.s = 1; a.sfx('dip'); } if (q > .42) { this.ink = 1; this.wet = damp(this.wet, 1, 9, dt); } } else hand(w[0], .08, w[2]); if (q >= 1) { this.act = null; this.wet = 1; if (this.stage === 'dip') this.startWrite(); else this.ctx.refresh(); } }
@@ -158,7 +181,7 @@ export class Sho {
       else if (this.stage === 'write') {
         const m = this.stroke(), kk = this.cell * .86 / 1024, [cx, cz] = this.at(this.n - this.n0), to = i => [cx + (m[i][0] - 512) * kk, this.sheet.position.z + cz + (900 - m[i][1] - 512) * kk];
         if (this.auto && m && !this.gap && !this.sheetOut) { if (this.ink < .16) this.dip(); else { this.aw = (this.aw || 0) + dt * 78; const s = Math.floor(this.aw); this.aw -= s; this.i = Math.min(m.length - 1, this.i + s); this.rub = 1; if (this.i >= m.length - 2) this.finish(); } }
-        const m2 = this.stroke(); if (m2 && !this.act) { if (this.press && this.got) { const [x, z] = to(Math.min(this.i, m2.length - 1)); hand(x, .0036, z, -.26, .16); k = 34; } else if (this.auto) { const [x, z] = to(Math.min(this.i, m2.length - 1)); hand(x, this.gap ? .014 : .0036, z, -.26, .16); k = 26; } else { const p = this.ptr && !this.near(this.ptr, STONE, .2, .2) ? [this.ptr.x, this.ptr.z] : to(0); hand(p[0] + .002, .016, p[1]); k = 18; } }
+        const m2 = this.stroke(); if (m2 && !this.act) { if (this.press && this.got) { const [x, z] = to(Math.min(Math.round(this.i), m2.length - 1)); hand(x, .0036, z, -.42, -.34); k = 34; } else if (this.auto) { const [x, z] = to(Math.min(Math.round(this.i), m2.length - 1)); hand(x, this.gap ? .014 : .0036, z, -.42, -.34); k = 26; } else { const p = this.ptr && !this.near(this.ptr, STONE, .2, .2) ? [this.ptr.x, this.ptr.z] : to(0); hand(p[0] + .002, .012, p[1], -.46, -.38); k = 18; } }
       } else this.restPose();
       if (this.gap && this.stage === 'write' && !this.auto) k = 12; b.position.lerp(P.p, 1 - Math.exp(-k * dt)); b.quaternion.slerp(P.q, 1 - Math.exp(-Math.min(k, 12) * dt));
       const down = this.stage === 'write' && b.position.y < .0075; this.hairs.scale.y = damp(this.hairs.scale.y, down ? .8 : 1, 20, dt); this.hairs.scale.x = this.hairs.scale.z = damp(this.hairs.scale.x, down ? 1.16 : 1, 20, dt);
@@ -169,13 +192,17 @@ export class Sho {
       if (this.stage === 'write' && this.sc && !this.sheetOut) { const [x, z] = this.at(i); this.live.visible = true; this.live.position.set(x, .0037, z); this.drawLive(t); this.ctx.follow(x); } else this.live.visible = false;
       if (this.stage === 'seal' && this.t === T) { const s = this.seal, q = clamp((T - 1.9) / 1.5), x = this.cx - this.sw / 2 + ML * .5, z = this.sheet.position.z + this.sh / 2 - MT - .0135; s.visible = q > 0 && q < 1; const d = smooth(0, .42, q); s.position.set(lerp(x + .13, x, d), q < .42 ? lerp(.13, .022, d) : q < .5 ? lerp(.022, .0036, (q - .42) / .08) : q < .68 ? .0036 : lerp(.0036, .12, smooth(.68, 1, q)), lerp(z + .06, z, d)); if (q >= .5 && !this.stamped) { this.stamp(); a.sfx('stone'); } if (q >= 1) { this.petals.visible = true; this.pt = 0; this.ctx.reward(this.title); this.set('done'); } }
     }
+    this.drawGuide(t, dt);
     if (this.petals.visible) { this.pt += dt; const o = this._o ||= new THREE.Object3D(); this.fall.forEach((f, i) => { const q = Math.max(0, this.pt - f.t), y = Math.max(.0052, .62 - q * f.v), air = y > .0054 ? 1 : 0; o.position.set(f.x + Math.sin(q * f.w * 1.4 + f.a) * .035 * air + (air ? 0 : Math.sin(.6 / f.v * f.w * 1.4 + f.a) * 0), y, f.z + Math.cos(q * f.w + f.a) * .02); if (!air) { f.rx ??= [o.position.x, o.position.z]; o.position.set(f.rx[0], y, f.rx[1]); o.rotation.set(0, f.a, 0); } else { f.rx = undefined; o.rotation.set(Math.sin(q * 2.1 + f.a) * .9, f.a + q * .6, Math.cos(q * 1.7) * .9); } o.scale.setScalar(this.pt > f.t ? f.s : .0001); o.updateMatrix(); this.petals.setMatrixAt(i, o.matrix); }); this.petals.instanceMatrix.needsUpdate = true; }
     if (!this.on) { b.position.lerp(this.pose.p, 1 - Math.exp(-6 * dt)); b.quaternion.slerp(this.pose.q, 1 - Math.exp(-6 * dt)); } this.paintHairs(Math.round(this.wet * 10) / 10);
     const bl = this.blob; bl.visible = this.on && (this.stage === 'write' || this.stage === 'dip') && b.position.x < .24; if (bl.visible) { const h = clamp(b.position.y / .06); bl.position.set(b.position.x + .006, .0041, b.position.z + .004); bl.scale.setScalar(lerp(.45, 1.5, h)); bl.material.opacity = lerp(.7, .12, h); }
   }
   drawLive(t) {
     const g = this.lc.getContext('2d'), S = LIVE, ch = this.text[this.n]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); if (!ch) return; g.strokeStyle = 'rgba(178,60,40,.26)'; g.lineWidth = 1.5; g.setLineDash([7, 8]); g.beginPath(); g.moveTo(S / 2, 6); g.lineTo(S / 2, S - 6); g.moveTo(6, S / 2); g.lineTo(S - 6, S / 2); g.stroke(); g.setLineDash([]);
-    const G = glyph(ch), m = G.m[this.k], back = space(g, 0, 0, S), al = this.alpha(); G.s.forEach((p, j) => { if (j < this.k) { g.globalAlpha = al; g.fillStyle = INK; } else { g.globalAlpha = j === this.k ? .5 : .24; g.fillStyle = '#b8432c'; } g.fill(p); }); g.globalAlpha = 1; if (m) { if (this.i || this.got) part(g, G.s[this.k], m, Math.min(this.i, m.length - 1), INK, al); if (!this.auto && !this.got) { const q = (t * .75) % 1.35, j = Math.min(m.length - 1, Math.floor(lerp(this.i, m.length - 1, smooth(0, 1, q)))); g.fillStyle = RED; g.beginPath(); g.arc(...m[this.i], 34, 0, TAU); g.fill(); g.globalAlpha = .75 * smooth(1.35, 1, q); g.beginPath(); g.arc(...m[j], 22, 0, TAU); g.fill(); g.globalAlpha = 1; } } back(); this.lt.needsUpdate = true;
+    const G = glyph(ch), m = G.m[this.k], back = space(g, 0, 0, S), al = this.alpha(); G.s.forEach((p, j) => { if (j < this.k) { g.globalAlpha = al; g.fillStyle = INK; } else { g.globalAlpha = j === this.k ? .5 : .24; g.fillStyle = '#b8432c'; } g.fill(p); }); g.globalAlpha = 1; if (m) { if (this.i || this.got) part(g, G.s[this.k], m, Math.min(Math.round(this.i), m.length - 1), INK, al); if (!this.auto) { // the line to follow, an arrow at its end, and a light that keeps showing the way
+      const i0 = Math.min(m.length - 1, Math.round(this.i)), E = m.length - 1, f = Math.max(0, E - 5), an = Math.atan2(m[E][1] - m[f][1], m[E][0] - m[f][0]); g.strokeStyle = RED; g.globalAlpha = .85; g.lineWidth = 11; g.lineCap = 'round'; g.setLineDash([2, 30]); g.beginPath(); g.moveTo(...m[i0]); for (let j = i0 + 1; j <= E; j++) g.lineTo(...m[j]); g.stroke(); g.setLineDash([]);
+      g.save(); g.translate(...m[E]); g.rotate(an); g.fillStyle = RED; g.beginPath(); g.moveTo(52, 0); g.lineTo(-20, 40); g.lineTo(-20, -40); g.fill(); g.restore(); const q = (t * .7) % 1.3, j = Math.round(lerp(i0, E, smooth(0, 1, q))); g.fillStyle = '#ff9a6b'; g.globalAlpha = smooth(1.3, 1, q); g.beginPath(); g.arc(...m[j], 30, 0, TAU); g.fill(); g.globalAlpha = 1; if (!this.got) { g.fillStyle = RED; g.beginPath(); g.arc(...m[i0], 50, 0, TAU); g.fill(); g.save(); g.translate(...m[i0]); g.scale(1, -1); g.fillStyle = '#fff6e6'; g.font = '600 66px "Noto Serif SC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.k + 1, 0, 3); g.restore(); } } } back(); this.lt.needsUpdate = true;
   }
-  get hint() { return { pick: DATA ? '选一篇经文来抄' : '正在准备笔墨…', open: '', water: '先滴几滴清水', grind: '按住墨条，在砚台上慢慢画圈磨墨', take: '墨磨好了。点一下毛笔，把它拿起来', dip: '点一下砚台，让笔尖蘸饱墨', write: this.ink < .15 ? '墨淡了，点一下砚台再蘸一蘸' : this.n < 2 && !this.auto ? '从红点开始，沿着笔画慢慢描' : '', seal: '', done: '' }[this.stage]; }
+  get step() { return STEPS.findIndex(s => s[1].includes(this.stage)); }
+  get hint() { return { pick: DATA ? '选一篇经文来抄' : '正在准备笔墨…', open: '经书翻开了，先静静看一眼', water: this.pour ? '清水滴进砚台' : '点一下小水壶，往砚台里滴几滴清水', grind: `按住砚台上的圆圈，跟着光点打圈（${Math.min(TURNS, Math.floor(this.grind * TURNS + .02))} / ${TURNS}）`, take: '墨磨好了。点一下毛笔，把它拿起来', dip: '点一下砚台，让笔尖蘸饱墨', write: this.auto ? '看笔怎么走，想自己写就按住纸面' : this.ink < .15 ? '墨淡了，按「蘸墨」再蘸一蘸' : '从红点开始，顺着箭头描过去，歪一点也没关系', seal: '盖上印章', done: '抄好了。拍张照收起来，或者再抄一篇' }[this.stage]; }
 }
