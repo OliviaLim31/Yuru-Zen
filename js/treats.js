@@ -8,7 +8,9 @@ const box = new THREE.Box3(), at = V(), q = new THREE.Quaternion(), ax = V();
 const LIFT = .75, HOLD = 1.5, BACK = .7;
 export class Treats {
   constructor(audio, list) { this.audio = audio; this.list = list.filter(t => t.kind === 'food' ? t.items?.length : t.top).map(t => ({ ...t, left: t.kind === 'food' ? t.items.length : 1, a: 1, eat: t.kind === 'food' ? t.items.map(() => 1) : null, y0: t.top?.position.y })); this.busy = null; }
-  hit(r) { let best = null, bd = 4.5; for (const t of this.list) { box.setFromObject(t.kind === 'food' ? t.plate : t.cup).expandByScalar(.03); if (r.ray.intersectBox(box, at)) { const d = at.distanceTo(r.ray.origin); if (d < bd) { bd = d; best = t; } } } return best; }
+  hit(r, bd = 4.5) { // only what is really under the pointer: the cup itself, the plate or a sweet on it, never the things beside them
+    let best = null; for (const t of this.list) { const objs = t.kind === 'food' ? [t.plate, ...t.items.filter(o => o.visible)] : [t.cup]; for (const h of r.intersectObjects(objs, true)) if (h.distance < bd) { bd = h.distance; best = t; } }
+    return best; }
   label(t) { return t.left ? t.kind === 'food' ? '吃一个' : '喝一口' : t.kind === 'food' ? '再拿一些' : '再倒一碗'; }
   fill(t) { t.left = t.kind === 'food' ? t.items.length : 1; }
 

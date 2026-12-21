@@ -73,6 +73,7 @@ export class Cookie {
     this.N = 60; this.crumb = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.035), crust.clone(), this.N); this.crumb.material.vertexColors = false; this.crumb.material.color.set('#d99b4c'); this.crumb.frustumCulled = false; h.g.add(this.crumb); this.bits = [...Array(this.N)].map(() => ({ p: V(), v: V(), r: V(), s: 0 })); this.reset();
   }
   hit(r) { return r.ray.intersectsBox(this.box); }
+  near(r) { const h = r.intersectObjects([this.rest, this.spare].filter(o => o?.visible), true)[0]; return h ? h.distance : Infinity; } // how far the cookie under the pointer is, if one is
   reset() { this.stage = 0; this.p = 0; this.want = 0; this.auto = false; this.t = 0; this.open = 0; this.apart = 0; this.eat = 0; this.n = 0; this.strip.visible = false; this.bits.forEach(b => { b.s = 0; }); this.c.forEach(m => { m.visible = true; }); }
   enter() { this.on = true; this.hand.visible = true; this.rest.visible = false; this.reset(); } exit() { this.on = false; this.hand.visible = false; this.rest.visible = true; this.ctx.slip(null); }
   down() { this.pull = 0; } move(dx) { if (this.stage > 1 || this.auto) return; this.pull = (this.pull || 0) + dx; this.want = clamp(Math.abs(this.pull) / (Math.min(innerWidth, 900) * .24)); } up() { if (this.want < 1 && !this.auto) this.want = 0; }
