@@ -44,7 +44,9 @@ export class Sky {
     const L = this.sun = new THREE.DirectionalLight('#fff', 3); L.castShadow = true; L.shadow.mapSize.set(4096, 4096); L.shadow.bias = -.0004; L.shadow.normalBias = .03; L.shadow.radius = 3.2; scene.add(L, L.target); this.box = { c: V(0, 0, 0), r: 17 };
   }
   setShadowBox(c, r) { this.box.c.copy(c); this.box.r = r; const s = this.sun.shadow.camera; s.left = s.bottom = -r; s.right = s.top = r; s.near = 1; s.far = 80; s.updateProjectionMatrix(); this.sun.shadow.normalBias = r > 6 ? .03 : .0016; this.sun.shadow.bias = r > 6 ? -.0004 : -.00002; /* on the tray a hair's breadth already parts a pebble from its shadow */ this.place(); }
-  place() { this.sun.position.copy(this.box.c).addScaledVector(this.dir, 40); this.sun.target.position.copy(this.box.c); this.sun.target.updateMatrixWorld(); }
+  place() { // keep the shadow map on whole texels so its edges don't crawl as the sun moves
+    const c = this.box.c, d = this.dir, t = 2 * this.box.r / (this.sun.shadow.mapSize.x || 2048), X = V().crossVectors(Math.abs(d.y) > .99 ? V(1, 0, 0) : V(0, 1, 0), d).normalize(), Y = V().crossVectors(d, X), s = X.clone().multiplyScalar(Math.round(c.dot(X) / t) * t).addScaledVector(Y, Math.round(c.dot(Y) / t) * t).addScaledVector(d, c.dot(d));
+    this.sun.position.copy(s).addScaledVector(d, 40); this.sun.target.position.copy(s); this.sun.target.updateMatrixWorld(); }
   set(h, force) {
     h = ((h % 24) + 24) % 24; if (!force && Math.abs(h - this.hour) < .004) return false; this.hour = h; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++; const a = K[i], b = K[i + 1], t = clamp((h - a[0]) / (b[0] - a[0])), c = j => a[j].clone().lerp(b[j], t), n = j => lerp(a[j], b[j], t);
     const u = this.u, day = h > 5 && h < 19.15, night = this.night = U.uNight.value = 1 - smooth(4.4, 6, h) + smooth(17.9, 19.5, h);
