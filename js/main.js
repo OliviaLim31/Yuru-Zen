@@ -93,18 +93,18 @@ const SPOT = {
   front: { n: '庭前', z: 'garden', p: [2.4, 2.3, 11.3], l: [-.7, 1.25, -2.5], f: 46, yaw: 1.05, pit: [-.1, .55], zoom: [.35, 1.12], pan: 1 },
   pond: { n: '池畔', z: 'garden', p: [-3.1, 1.75, 5.4], l: [-7.7, .55, .6], f: 46, yaw: 1.3, pit: [-.12, .6], zoom: [.5, 1.35], pan: 1 },
   sign: { z: 'garden', p: [7.75, 1.42, -.1], l: [10.0, 1.36, -2.35], f: 42, yaw: .3, pit: [-.08, .15], zoom: [1, 1] },
-  cookie: { z: 'tea', p: [-3.4, FL + .72, -10.35], l: [-3.35, FL + .42, -8.6], f: 44, yaw: .3, pit: [-.1, .2], zoom: [1, 1] },
+  cookie: { z: 'tea', p: [-3.4, FL + .72, -10.35], l: [-3.35, FL + .42, -8.6], f: 44, yaw: 0, pit: [0, 0], zoom: [1, 1], head: 1 }, // turning the head, as in the study
   buddha: { n: '佛前', z: 'garden', p: [7.35, 1.4, .35], l: [10.0, 1.28, -2.35], f: 42, yaw: .8, pit: [-.12, .4], zoom: [.5, 1.3], pan: 1 },
   deck: { n: '缘侧', z: 'garden', p: [-2.75, FL + .86, -7.2], l: [2.3, .66, -2.2], f: 56, yaw: .9, pit: [-.12, .35], zoom: [.9, 1.06], turn: 1 },
   air: { n: '箱庭', z: 'garden', p: [13.5, 17.5, 20.5], l: [-.3, -.4, -1.2], f: 34, yaw: 6, pit: [-.45, .55], zoom: [.5, 1.15] },
   rake: { z: 'garden', p: [1.4, 3.5, 9.4], l: [.2, 0, 3.5], f: 46, yaw: 1.2, pit: [-.35, .7], zoom: [.5, 1.6], pan: 1 },
   build: { z: 'garden', p: [3.2, 8.2, 13.2], l: [.1, 0, 1.6], f: 46, yaw: 6, pit: [-.4, .6], zoom: [.4, 1.4], pan: 1 },
   sit: { z: 'garden', p: [-1.6, FL + .95, -6.95], l: [1.3, .85, .4], f: 46, yaw: .5, pit: [-.1, .2], zoom: [1, 1], turn: 1 },
-  fan: { z: 'fan', p: [4.2, 1.55, 8.5], l: [8.4, 1.75, 3.9], f: 48, yaw: .7, pit: [-.15, .3], zoom: [.9, 1.05] },
+  fan: { z: 'fan', p: [4.2, 1.55, 8.5], l: [8.4, 1.75, 3.9], f: 48, yaw: 0, pit: [0, 0], zoom: [.9, 1.05], head: 1 }, // turning the head, as in the study
   toss: { z: 'fan', p: [3.45, 1.42, 8.1], l: [5.35, .62, 5.75], f: 46, yaw: .15, pit: [-.05, .1], zoom: [1, 1] },
-  tea: { n: '茶席', z: 'tea', p: [-3.35, FL + 1.1, -11.5], l: [-3.6, FL + .5, -8.5], f: 50, yaw: .75, pit: [-.15, .35], zoom: [.7, 1.02] },
-  toko: { n: '床之间', z: 'tea', p: [-2.2, FL + 1.05, -9.0], l: [-5.4, FL + 1.02, -12.7], f: 50, yaw: .55, pit: [-.12, .2], zoom: [.75, 1.08] },
-  make: { z: 'tea', p: [-3.6, FL + .50, -10.06], l: [-3.6, FL + .19, -9.12], f: 46, yaw: .6, pit: [-.22, .55], zoom: [.72, 1.1] },
+  tea: { n: '茶席', z: 'tea', p: [-3.35, FL + 1.1, -11.5], l: [-3.6, FL + .5, -8.5], f: 50, yaw: 0, pit: [0, 0], zoom: [.7, 1.02], head: 1 }, // turning the head, as in the study
+  toko: { n: '床之间', z: 'tea', p: [-2.2, FL + 1.05, -9.0], l: [-5.4, FL + 1.02, -12.7], f: 50, yaw: 0, pit: [0, 0], zoom: [.75, 1.08], head: 1 }, // turning the head, as in the study
+  make: { z: 'tea', p: [-3.6, FL + .50, -10.06], l: [-3.6, FL + .19, -9.12], f: 46, yaw: 0, pit: [0, 0], zoom: [.72, 1.1], head: 1 }, // turning the head, as in the study
   study: { n: '窗边', z: 'study', p: [3.2, FL + 1.18, -10.9], l: [3.6, FL + .48, -8.4], f: 48, yaw: 0, pit: [0, 0], zoom: [.6, 1.02], head: 1 },
   shelf: { n: '书斋', z: 'study', p: [5.6, FL + 1.15, -8.9], l: [3.3, FL + 1.0, -13.0], f: 50, yaw: 0, pit: [0, 0], zoom: [.75, 1.06], head: 1 },
   focus: { z: 'study', p: [5.08, FL + 1.06, -10.55], l: [6.9, FL + .76, -10.55], f: 52, yaw: 0, pit: [0, 0], zoom: [.55, 1.12], head: 1 },
