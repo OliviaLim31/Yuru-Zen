@@ -1,6 +1,6 @@
 // Copying a sutra: the book opens, water and ink stick meet on the stone, the brush drinks, and each character is written stroke by stroke in its true order.
 import * as THREE from 'three';
-import { Kit, V, TAU, lathe, canvas, canvasTex, clamp, lerp, smooth, damp, ease, store, sculpt, rng, noise } from './util.js';
+import { glow, Kit, V, TAU, lathe, canvas, canvasTex, clamp, lerp, smooth, damp, ease, store, sculpt, rng, noise } from './util.js';
 import { M, interior, toInterior } from './mats.js';
 import { rbox } from './props.js';
 import { DESK_AT } from './focus.js';
@@ -11,7 +11,7 @@ export const SUTRAS = {
   kaijing: ['开经偈', '无上甚深微妙法百千万劫难遭遇我今见闻得受持愿解如来真实义', 4, 7], guanyin: ['十句观音经', '观世音南无佛与佛有因与佛有缘佛法僧缘常乐我净朝念观世音暮念观世音念念从心起念念不离心', 6, 7],
   xin: ['般若心经', '观自在菩萨行深般若波罗蜜多时照见五蕴皆空度一切苦厄舍利子色不异空空不异色色即是空空即是色受想行识亦复如是舍利子是诸法空相不生不灭不垢不净不增不减是故空中无色无受想行识无眼耳鼻舌身意无色声香味触法无眼界乃至无意识界无无明亦无无明尽乃至无老死亦无老死尽无苦集灭道无智亦无得以无所得故菩提萨埵依般若波罗蜜多故心无挂碍无挂碍故无有恐怖远离颠倒梦想究竟涅槃三世诸佛依般若波罗蜜多故得阿耨多罗三藐三菩提故知般若波罗蜜多是大神咒是大明咒是无上咒是无等等咒能除一切苦真实不虚故说般若波罗蜜多咒即说咒曰揭谛揭谛波罗揭谛波罗僧揭谛菩提萨婆诃', 5, 7],
 };
-const INK = '#15120f', RED = '#b3321f', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], WRITE = .014, ML = .055, MR = .03, MT = .03, LIVE = 420, TURNS = 5;
+const INK = '#15120f', RED = '#b3321f', GOLD = '#b0874a', GLOW = '#f0d9a2', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], WRITE = .014, ML = .055, MR = .03, MT = .03, LIVE = 420, TURNS = 5;
 // the way through, shown along the bottom like the steps of making tea
 export const STEPS = [['选经', ['pick', 'open']], ['滴水', ['water']], ['磨墨', ['grind']], ['取笔', ['take']], ['蘸墨', ['dip']], ['书写', ['write']], ['落印', ['seal', 'done']]];
 
@@ -109,13 +109,13 @@ export class Sho {
   // ---------- hand ----------
   local(ray, y = .004) { const p = ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), -(this.g.position.y + y)), V()); return p && this.g.worldToLocal(p); }
   near(p, [x, , z], a, b) { return p && Math.abs(p.x - x) < a && Math.abs(p.z - z) < b; }
-  hot(ray) { if (!this.on || this.act) return false; const p = this.local(ray, .012); if (this.stage === 'water') return !this.pour && (this.near(p, [.415, 0, -.085], .05, .05) || this.near(p, STONE, .07, .09)); if (this.stage === 'grind') return this.near(p, STONE, .095, .12) || this.near(p, [.413, 0, 0], .025, .06); if (this.stage === 'take') return this.near(p, [.33, 0, .152], .14, .05); if (this.stage === 'dip') return this.near(p, STONE, .09, .11); return this.stage === 'write' && this.near(p, STONE, .06, .085); }
+  hot(ray) { if (!this.on || this.act) return false; const p = this.local(ray, .012); if (this.stage === 'water') return !this.pour && (this.near(p, [.415, 0, -.085], .05, .05) || this.near(p, STONE, .07, .09)); if (this.stage === 'grind') return this.near(p, STONE, .095, .12) || this.near(p, [.413, 0, 0], .025, .06); if (this.stage === 'take') return this.near(p, [.33, 0, .152], .14, .05); if (this.stage === 'dip') return this.near(p, STONE, .09, .11); return this.stage === 'write' && this.near(p, STONE, .085, .11); }
   down(ray) {
     if (this.act) return true; const p = this.local(ray); if (!p) return false; const hot = this.hot(ray);
     if (this.stage === 'water') { if (hot) this.drip(); else this.nudge = 1; return hot; }
     if (this.stage === 'grind') { if (!hot) { this.nudge = 1; this.ctx.say('要按在砚台上发光的圆圈里，再打圈'); return false; } this.held = true; this.milling = false; this.ma = null; this.move(ray); return true; }
     if (this.stage === 'take') { if (hot) this.take(); else this.nudge = 1; return hot; } if (this.stage === 'dip') { if (hot) this.dip(); else this.nudge = 1; return hot; }
-    if (this.stage === 'write') { if (hot) { this.dip(); return true; } if (this.auto) { this.auto = false; this.ctx.refresh(); } this.press = this.fresh = true; this.got = 0; this.lp = null; this.trace(p); return true; } return false;
+    if (this.stage === 'write') { if (hot) { this.dip(); return true; } if (this.auto) { this.auto = false; this.ctx.refresh(); } if (this.ink < .03) { this.nudge = 1; this.ctx.say('笔里没墨了，先到砚台上蘸一蘸'); return true; } this.press = this.fresh = true; this.got = 0; this.lp = null; this.trace(p); return true; } return false;
   }
   move(ray) {
     const p = this.local(ray, this.stage === 'grind' ? .016 : .004); if (!p) return; this.ptr = p;
@@ -134,7 +134,7 @@ export class Sho {
     if (to > this.i) { this.rub = 1; this.i = Math.min(L, to); } if (this.i >= L * .86) this.finish();
   }
   finish() { // the stroke is down; on to the next stroke, character, page
-    this.ink = Math.max(0, this.ink - .009); this.k++; this.i = 0; this.got = 0; this.fresh = false; this.gap = this.auto ? .07 : .05; const G = glyph(this.text[this.n]); if (this.k < G.s.length) return; this.bake(this.n - this.n0, this.alpha()); this.k = 0; this.n++; this.gap = .2; this.keep(); if (this.n >= this.text.length) return this.complete();
+    this.ink = Math.max(0, this.ink - .024); this.k++; this.i = 0; this.got = 0; this.fresh = false; this.gap = this.auto ? .07 : .05; const G = glyph(this.text[this.n]); if (this.k < G.s.length) return; this.bake(this.n - this.n0, this.alpha()); this.k = 0; this.n++; this.gap = .2; this.keep(); if (this.n >= this.text.length) return this.complete();
     if (this.n - this.n0 >= this.C * this.R) { this.n0 = this.n; this.turn(); this.sheetOut = 1; } else this.marks(); this.ctx.refresh();
   }
   alpha() { return lerp(.7, .95, smooth(0, .35, this.ink)); }
@@ -149,15 +149,15 @@ export class Sho {
 
   // ---------- showing the way ----------
   drawGuide(t, dt) {
-    const s = this.stage, G = this.guide, at = this.act || this.milling ? null : s === 'water' && !this.pour ? [.412, .05, -.085] : s === 'grind' ? [STONE[0], .0232, STONE[2] + .016] : s === 'take' ? [.318, .03, .152] : s === 'dip' ? [WELL[0], .026, WELL[2]] : null;
+    const s = this.stage, G = this.guide, at = this.act || this.milling ? null : s === 'water' && !this.pour ? [.412, .05, -.085] : s === 'grind' ? [STONE[0], .0232, STONE[2] + .016] : s === 'take' ? [.318, .03, .152] : s === 'dip' || s === 'write' && !this.auto && this.ink < .16 && !this.press ? [WELL[0], .026, WELL[2]] : null;
     this.ga = damp(this.ga || 0, at && this.on ? 1 : 0, 7, dt); G.visible = this.ga > .02; if (!at || !G.visible) { G.material.opacity = this.ga; return; } this.nudge = damp(this.nudge || 0, 0, 4, dt);
     G.position.set(...at); G.material.opacity = this.ga; G.material.depthTest = s === 'grind'; G.scale.setScalar(1 + Math.sin(this.nudge * 9) * .12 * this.nudge); const g = this.gc.getContext('2d'); g.clearRect(0, 0, 256, 256); g.lineCap = 'round';
-    if (s === 'grind') { // a track to follow, the light that runs ahead on it, and in red how far the ink has come
+    if (s === 'grind') { // a track to follow, the light that runs ahead on it, and in gold how far the ink has come
       const rx = 60, ry = 74, P = a => [128 + Math.cos(a) * rx, 128 + Math.sin(a) * ry], arc = (a, b, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(128, 128, rx, ry, 0, a, b); g.stroke(); }, h = (t * 2.5) % TAU;
-      arc(0, TAU, 17, 'rgba(250,240,215,.16)'); g.setLineDash([9, 12]); arc(0, TAU, 2.5, 'rgba(250,240,215,.75)'); g.setLineDash([]); if (this.grind > .01) arc(-Math.PI / 2, -Math.PI / 2 + TAU * this.grind, 7, '#e2553c');
+      arc(0, TAU, 17, 'rgba(250,240,215,.16)'); g.setLineDash([9, 12]); arc(0, TAU, 2.5, 'rgba(250,240,215,.75)'); g.setLineDash([]); if (this.grind > .01) arc(-Math.PI / 2, -Math.PI / 2 + TAU * this.grind, 7, '#d9b46a');
       for (let i = 0; i < 14; i++) arc(h - .09 * (i + 1), h - .09 * i, 9 - i * .45, `rgba(255,226,150,${(1 - i / 14) * (this.held ? .4 : .9)})`);
       const [x, y] = P(h), d = Math.atan2(Math.cos(h) * ry, -Math.sin(h) * rx); g.save(); g.translate(x, y); g.rotate(d); g.fillStyle = '#ffe9b4'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-8, -13); g.lineTo(-8, 13); g.fill(); g.restore();
-    } else { for (const o of [0, .5]) { const q = (t * .7 + o) % 1; g.strokeStyle = `rgba(226,85,60,${(1 - q) * .95})`; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 26 + q * 66, 0, TAU); g.stroke(); } g.strokeStyle = 'rgba(255,244,222,.95)'; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 24, 0, TAU); g.stroke(); }
+    } else glow(g, 256, t); // a soft gold light and rings spreading like on still water
     this.gt.needsUpdate = true;
   }
 
@@ -192,6 +192,7 @@ export class Sho {
       if (this.stage === 'write' && this.sc && !this.sheetOut) { const [x, z] = this.at(i); this.live.visible = true; this.live.position.set(x, .0037, z); this.drawLive(t); this.ctx.follow(x); } else this.live.visible = false;
       if (this.stage === 'seal' && this.t === T) { const s = this.seal, q = clamp((T - 1.9) / 1.5), x = this.cx - this.sw / 2 + ML * .5, z = this.sheet.position.z + this.sh / 2 - MT - .0135; s.visible = q > 0 && q < 1; const d = smooth(0, .42, q); s.position.set(lerp(x + .13, x, d), q < .42 ? lerp(.13, .022, d) : q < .5 ? lerp(.022, .0036, (q - .42) / .08) : q < .68 ? .0036 : lerp(.0036, .12, smooth(.68, 1, q)), lerp(z + .06, z, d)); if (q >= .5 && !this.stamped) { this.stamp(); a.sfx('stone'); } if (q >= 1) { this.petals.visible = true; this.pt = 0; this.ctx.reward(this.title); this.set('done'); } }
     }
+    if (this.on && this.stage === 'write') { const band = this.auto ? 0 : this.ink < .03 ? 2 : this.ink < .16 ? 1 : 0, k = band && !this.act || this.act ? 'shoReach' : 'shoWrite'; if (band !== this.band) { this.band = band; this.ctx.refresh(); } if (k !== this.key && !this.press && (k === 'shoReach' || !this.act)) { this.key = k; this.ctx.go(k); } } // when the ink runs low the view moves over to the stone
     this.drawGuide(t, dt);
     if (this.petals.visible) { this.pt += dt; const o = this._o ||= new THREE.Object3D(); this.fall.forEach((f, i) => { const q = Math.max(0, this.pt - f.t), y = Math.max(.0052, .62 - q * f.v), air = y > .0054 ? 1 : 0; o.position.set(f.x + Math.sin(q * f.w * 1.4 + f.a) * .035 * air + (air ? 0 : Math.sin(.6 / f.v * f.w * 1.4 + f.a) * 0), y, f.z + Math.cos(q * f.w + f.a) * .02); if (!air) { f.rx ??= [o.position.x, o.position.z]; o.position.set(f.rx[0], y, f.rx[1]); o.rotation.set(0, f.a, 0); } else { f.rx = undefined; o.rotation.set(Math.sin(q * 2.1 + f.a) * .9, f.a + q * .6, Math.cos(q * 1.7) * .9); } o.scale.setScalar(this.pt > f.t ? f.s : .0001); o.updateMatrix(); this.petals.setMatrixAt(i, o.matrix); }); this.petals.instanceMatrix.needsUpdate = true; }
     if (!this.on) { b.position.lerp(this.pose.p, 1 - Math.exp(-6 * dt)); b.quaternion.slerp(this.pose.q, 1 - Math.exp(-6 * dt)); } this.paintHairs(Math.round(this.wet * 10) / 10);
@@ -200,9 +201,9 @@ export class Sho {
   drawLive(t) {
     const g = this.lc.getContext('2d'), S = LIVE, ch = this.text[this.n]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); if (!ch) return; g.strokeStyle = 'rgba(178,60,40,.26)'; g.lineWidth = 1.5; g.setLineDash([7, 8]); g.beginPath(); g.moveTo(S / 2, 6); g.lineTo(S / 2, S - 6); g.moveTo(6, S / 2); g.lineTo(S - 6, S / 2); g.stroke(); g.setLineDash([]);
     const G = glyph(ch), m = G.m[this.k], back = space(g, 0, 0, S), al = this.alpha(); G.s.forEach((p, j) => { if (j < this.k) { g.globalAlpha = al; g.fillStyle = INK; } else { g.globalAlpha = j === this.k ? .5 : .24; g.fillStyle = '#b8432c'; } g.fill(p); }); g.globalAlpha = 1; if (m) { if (this.i || this.got) part(g, G.s[this.k], m, Math.min(Math.round(this.i), m.length - 1), INK, al); if (!this.auto) { // the line to follow, an arrow at its end, and a light that keeps showing the way
-      const i0 = Math.min(m.length - 1, Math.round(this.i)), E = m.length - 1, f = Math.max(0, E - 5), an = Math.atan2(m[E][1] - m[f][1], m[E][0] - m[f][0]); g.strokeStyle = RED; g.globalAlpha = .85; g.lineWidth = 11; g.lineCap = 'round'; g.setLineDash([2, 30]); g.beginPath(); g.moveTo(...m[i0]); for (let j = i0 + 1; j <= E; j++) g.lineTo(...m[j]); g.stroke(); g.setLineDash([]);
-      g.save(); g.translate(...m[E]); g.rotate(an); g.fillStyle = RED; g.beginPath(); g.moveTo(52, 0); g.lineTo(-20, 40); g.lineTo(-20, -40); g.fill(); g.restore(); const q = (t * .7) % 1.3, j = Math.round(lerp(i0, E, smooth(0, 1, q))); g.fillStyle = '#ff9a6b'; g.globalAlpha = smooth(1.3, 1, q); g.beginPath(); g.arc(...m[j], 30, 0, TAU); g.fill(); g.globalAlpha = 1; if (!this.got) { g.fillStyle = RED; g.beginPath(); g.arc(...m[i0], 50, 0, TAU); g.fill(); g.save(); g.translate(...m[i0]); g.scale(1, -1); g.fillStyle = '#fff6e6'; g.font = '600 66px "Noto Serif SC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.k + 1, 0, 3); g.restore(); } } } back(); this.lt.needsUpdate = true;
+      const i0 = Math.min(m.length - 1, Math.round(this.i)), E = m.length - 1, f = Math.max(0, E - 5), an = Math.atan2(m[E][1] - m[f][1], m[E][0] - m[f][0]); g.strokeStyle = GOLD; g.globalAlpha = .8; g.lineWidth = 11; g.lineCap = 'round'; g.setLineDash([2, 30]); g.beginPath(); g.moveTo(...m[i0]); for (let j = i0 + 1; j <= E; j++) g.lineTo(...m[j]); g.stroke(); g.setLineDash([]);
+      g.save(); g.translate(...m[E]); g.rotate(an); g.fillStyle = GOLD; g.beginPath(); g.moveTo(52, 0); g.lineTo(-20, 40); g.lineTo(-20, -40); g.fill(); g.restore(); const q = (t * .7) % 1.3, j = Math.round(lerp(i0, E, smooth(0, 1, q))); g.fillStyle = GLOW; g.globalAlpha = smooth(1.3, 1, q); g.beginPath(); g.arc(...m[j], 30, 0, TAU); g.fill(); g.globalAlpha = 1; if (!this.got) { g.fillStyle = GOLD; g.beginPath(); g.arc(...m[i0], 50, 0, TAU); g.fill(); g.save(); g.translate(...m[i0]); g.scale(1, -1); g.fillStyle = '#fff6e6'; g.font = '600 66px "Noto Serif SC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.k + 1, 0, 3); g.restore(); } } } back(); this.lt.needsUpdate = true;
   }
   get step() { return STEPS.findIndex(s => s[1].includes(this.stage)); }
-  get hint() { return { pick: DATA ? '选一篇经文来抄' : '正在准备笔墨…', open: '经书翻开了，先静静看一眼', water: this.pour ? '清水滴进砚台' : '点一下小水壶，往砚台里滴几滴清水', grind: `按住砚台上的圆圈，跟着光点打圈（${Math.min(TURNS, Math.floor(this.grind * TURNS + .02))} / ${TURNS}）`, take: '墨磨好了。点一下毛笔，把它拿起来', dip: '点一下砚台，让笔尖蘸饱墨', write: this.auto ? '看笔怎么走，想自己写就按住纸面' : this.ink < .15 ? '墨淡了，按「蘸墨」再蘸一蘸' : '从红点开始，顺着箭头描过去，歪一点也没关系', seal: '盖上印章', done: '抄好了。拍张照收起来，或者再抄一篇' }[this.stage]; }
+  get hint() { return { pick: DATA ? '选一篇经文来抄' : '正在准备笔墨…', open: '经书翻开了，先静静看一眼', water: this.pour ? '清水滴进砚台' : '点一下小水壶，往砚台里滴几滴清水', grind: `按住砚台上的圆圈，跟着光点打圈（${Math.min(TURNS, Math.floor(this.grind * TURNS + .02))} / ${TURNS}）`, take: '墨磨好了。点一下毛笔，把它拿起来', dip: '点一下砚台，让笔尖蘸饱墨', write: this.auto ? '看笔怎么走，想自己写就按住纸面' : this.ink < .15 ? this.ink < .03 ? '笔里没墨了，把笔移到砚台上蘸一蘸' : '墨淡了，到砚台上再蘸一蘸' : '从金色圆点开始，顺着箭头描过去，歪一点也没关系', seal: '盖上印章', done: '抄好了。拍张照收起来，或者再抄一篇' }[this.stage]; }
 }

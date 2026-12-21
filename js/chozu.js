@@ -2,7 +2,7 @@
 // stand the ladle up so the last of the water runs down its handle. Water poured onto the pebbles in front
 // falls into a buried jar and rings back up through the stones (suikinkutsu).
 import * as THREE from 'three';
-import { V, TAU, rng, lathe, clamp, lerp, smooth, damp, canvas, canvasTex } from './util.js';
+import { glow, V, TAU, rng, lathe, clamp, lerp, smooth, damp, canvas, canvasTex } from './util.js';
 import { M } from './mats.js';
 import { pebbleGeo } from './plants.js';
 import { groundY } from './garden.js';
@@ -140,7 +140,7 @@ export class Chozu {
   drawGuide(t, dt, cup) {
     const S = this.stage, at = !this.on || this.held || this.wait ? null : S === 'take' ? cup.clone().setY(cup.y + .05) : S === 'fill' ? this.spout.clone().add(V(0, -.2, 0)) : S === 'left' || S === 'right' ? this.bed.clone().addScaledVector(this.R, S === 'left' ? -.11 : .11).setY(this.bed.y + .05) : S === 'stand' ? this.pose.G.clone().add(V(0, .03, 0)) : null;
     this.ga = damp(this.ga, at ? 1 : 0, 6, dt); this.nudge = damp(this.nudge, 0, 4, dt); const G = this.guide; G.visible = this.ga > .02; if (!G.visible) return; if (at) G.position.copy(at); G.material.opacity = this.ga; G.scale.setScalar(.13 * (1 + Math.sin(this.nudge * 9) * .15 * this.nudge));
-    const g = this.gc.getContext('2d'); g.clearRect(0, 0, 128, 128); for (const o of [0, .5]) { const q = (t * .7 + o) % 1; g.strokeStyle = `rgba(226,85,60,${(1 - q) * .95})`; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 14 + q * 44, 0, TAU); g.stroke(); } g.strokeStyle = 'rgba(255,244,222,.95)'; g.lineWidth = 3.5; g.beginPath(); g.arc(64, 64, 12, 0, TAU); g.stroke(); this.gt.needsUpdate = true;
+    const g = this.gc.getContext('2d'); g.clearRect(0, 0, 128, 128); glow(g, 128, t); this.gt.needsUpdate = true;
   }
   get step() { const S = this.stage; return S === 'done' || S === 'free' ? STEPS.length : STEPS.findIndex(s => s[1].includes(S)); }
   get hint() { return { take: '点一下石盆上的竹勺，把它拿起来', fill: '按住，把竹勺伸到竹管下接满水', left: '按住，倾斜竹勺，让水淋在左手上', right: '换右手，按住再淋一次', stand: '按住，把竹勺竖起来，让剩下的水顺着勺柄流下', done: '手净了，心也静了', free: this.fill < .04 ? '按住，到竹管下再接一勺' : '按住往小石子上倒水，左右移动，听地下的水琴窟' }[this.stage]; }

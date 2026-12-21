@@ -33,6 +33,9 @@ export function noise(x, y = 0, z = 0) {
 export const fbm = (x, y = 0, z = 0, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * noise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= .5; } return s; };
 
 // Canvas helpers
+// the light that shows where to press: a soft gold glow and two rings spreading like on still water
+export function glow(g, S, t) { const c = S / 2, k = S / 256, r = g.createRadialGradient(c, c, 0, c, c, 40 * k); r.addColorStop(0, 'rgba(255,243,214,.9)'); r.addColorStop(.45, 'rgba(240,214,158,.45)'); r.addColorStop(1, 'rgba(240,214,158,0)'); g.fillStyle = r; g.beginPath(); g.arc(c, c, 40 * k, 0, TAU); g.fill();
+  for (const o of [0, .5]) { const q = (t * .45 + o) % 1; g.strokeStyle = `rgba(236,208,150,${(1 - q) ** 1.5 * .9})`; g.lineWidth = (4 - q * 2.5) * k; g.beginPath(); g.arc(c, c, (30 + q * 70) * k, 0, TAU); g.stroke(); } }
 export function canvas(w, h = w, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); draw?.(g, w, h); return c; }
 export function canvasTex(c, { repeat = false, srgb = true, aniso = 8 } = {}) {
   const t = new THREE.CanvasTexture(c); if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
