@@ -52,9 +52,10 @@ export class Audio {
   whisk(v) { if (!this.ready) return; const t = this.ctx.currentTime; this.wWhisk.gn.gain.setTargetAtTime(v * v * .07 * (.7 + .3 * Math.sin(t * 60)), t, .03); }
   chozu(kind, v = 1) { // water from the basin: a trickle into the ladle, a splash on stones, and the buried jar answering (suikinkutsu)
     if (!this.ready || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + .01, w = lv(this.opt.water), F = this.fx, r = Math.random;
-    if (kind === 'fill') { this.hiss(t, .2, 2400 + v * 1400, 2800 + v * 1600, .035 * w, 2.2, 'bandpass', F); this.tone(900 + v * 500 + r() * 80, 1100 + v * 600, t, .06, .006 * w, 'sine', F); }
-    else if (kind === 'splash') this.hiss(t, .13, 1500 + r() * 900, 2600, (.025 + .03 * v) * w, 1.1, 'bandpass', F);
-    else { const S = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5], i = clamp(Math.round(v * (S.length - 1) + (r() - .5) * 2.2), 0, S.length - 1), f = S[i] * 2 * (1 + (r() - .5) * .008), a = .018 * w * (.6 + r() * .5);
+    if (kind === 'fill') { this.hiss(t, .22, 2200 + v * 1400, 2800 + v * 1600, .11 * w, 1.8, 'bandpass', F); this.hiss(t, .2, 700 + v * 500, 900 + v * 600, .07 * w, 1.4, 'bandpass', F); this.tone(900 + v * 500 + r() * 80, 1100 + v * 600, t, .06, .016 * w, 'sine', F); }
+    else if (kind === 'hand') { this.hiss(t, .14, 900 + r() * 500, 1700, (.09 + .07 * v) * w, .9, 'bandpass', F); this.hiss(t, .1, 3000 + r() * 1500, 4200, .03 * w, 1.5, 'bandpass', F); }
+    else if (kind === 'splash') { this.hiss(t, .15, 1500 + r() * 900, 2600, (.07 + .08 * v) * w, 1.1, 'bandpass', F); this.hiss(t, .12, 450 + r() * 200, 700, .05 * w, 1, 'bandpass', F); }
+    else { const S = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5], i = clamp(Math.round(v * (S.length - 1) + (r() - .5) * 2.2), 0, S.length - 1), f = S[i] * 2 * (1 + (r() - .5) * .008), a = .042 * w * (.6 + r() * .5);
       this.tone(f * 1.006, f, t, 2.4, a, 'sine', F); this.tone(f * 2.74, f * 2.72, t, .7, a * .22, 'sine', F); this.tone(f, f * .997, t + .21, 1.9, a * .42, 'sine', F); this.tone(f, f * .995, t + .44, 1.5, a * .18, 'sine', F); }
   }
   sfx(n, k = 1) { if (!this.ready || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + .01, F = this.fx, T = (a, b, d, v, ty) => this.tone(a, b, t, d, v, ty, F), H = (dl, d, a, b, v, q, ty) => this.hiss(t + dl, d, a, b, v, q, ty);

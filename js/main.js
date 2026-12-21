@@ -162,7 +162,7 @@ function update(dt) {
   simT += dt; U.uTime.value = simT; frame++; if (opts.v.flow && !hold.dial) hourWant += dt * .4 / opts.v.day; if (Math.abs(hourWant - hour) > .0005) { hour = hourWant; /* the sky is always exactly where the hand points */ sky.set(hour); gfx.renderer.shadowMap.needsUpdate = true; dial(); }
   moveCam(dt, simT); doors(dt); for (const f of garden.tick) f(simT, dt); if (gEdit.tick(dt) | dEdit.tick(dt)) gfx.renderer.shadowMap.needsUpdate = true; sand.mat.color.lerp(groundTo, 1 - Math.exp(-2.6 * dt)); desk.fill = Math.min(1, desk.fill + dt * .5); desk.sand.u.fill.value = desk.fill; tea.tick(simT, dt, mode === 'tea'); fan.tick(simT, dt, camera); lots.tick(simT, dt, camera); chozu.tick(simT, dt); cookie.tick(simT, dt, camera); study.away = mode === 'sho' ? 1 : 0; study.tick(simT, dt, timer); sho.tick(simT, dt); lamp.tick(dt, place === 'study' || camera.position.z < -4, camera); light(dt); sky.tick(camera);
   garden.reflect = (place === 'garden' || place === 'fan') && camera.position.z > -7 && gfx.quality > 0; if (frame % (gfx.quality > 1 ? 3 : 8) === 0 || cam.fly && frame % 2 === 0) gfx.renderer.shadowMap.needsUpdate = true; walk(dt);
-  if (frame % 12 === 0) { const c = camera.position, w = clamp(1 - Math.hypot(c.x + 7.5, c.z - 1.5) / 12, .08, 1), sp = clamp(1 - Math.hypot(c.x + 5.5, c.z + 4.6) / 9, 0, 1); audio.set(U.uNight.value, w, sp, place === 'tea' || place === 'study'); }
+  if (frame % 12 === 0) { const c = camera.position, w = clamp(1 - Math.hypot(c.x + 7.5, c.z - 1.5) / 12, .08, 1), sp = mode === 'chozu' ? 1.8 : clamp(1 - Math.hypot(c.x + 5.5, c.z + 4.6) / 9, 0, 1); audio.set(U.uNight.value, w, sp, place === 'tea' || place === 'study'); }
   ui(dt);
 }
 let last = 0, slow = 0, seen = 0, run = !TEST;

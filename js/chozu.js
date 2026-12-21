@@ -37,11 +37,22 @@ export class Chozu {
       const w = this.cupWater = new THREE.Mesh(new THREE.CircleGeometry(.035, 24).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#9fbfc4', roughness: .04, metalness: .1, transparent: true, opacity: .8 })); w.position.copy(CUP); w.visible = false;
       for (const m of [h, c, band]) { m.castShadow = true; m.receiveShadow = true; } L.add(h, c, band, w); g.add(L); }
 
+    // the two hands that are washed: palm up, fingers a little curled, reaching in from the bottom of the view
+    this.skin = new THREE.MeshStandardMaterial({ color: '#e7bfa3', roughness: .55 }); const sleeve = new THREE.MeshStandardMaterial({ color: '#33415a', roughness: .9 });
+    const hand = side => { const h = new THREE.Group(), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), add = (geo, m, p, rx = 0, ry = 0, rz = 0, sc) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.rotation.set(rx, ry, rz); if (sc) o.scale.set(...sc); o.castShadow = true; o.receiveShadow = true; h.add(o); return o; };
+      add(new THREE.SphereGeometry(1, 20, 14), this.skin, [0, 0, 0], 0, 0, 0, [.043, .014, .052]); // palm
+      [[-.028, .072, .0085], [-.0095, .082, .0092], [.0095, .078, .009], [.027, .064, .008]].forEach(([x, l, r], i) => add(cap(r, l), this.skin, [x * 1.02, .006 + l * .1, .046 + l / 2 - .004], Math.PI / 2 - .22, 0, (x) * 1.4)); // fingers, tips lifting
+      add(cap(.0105, .045), this.skin, [.046, .008, .004], Math.PI / 2 - .5, -.75, 0); // thumb
+      add(cap(.026, .17), this.skin, [0, -.004, -.13], Math.PI / 2 - .04, 0, 0, [1.25, .75, 1]); // wrist and forearm
+      add(new THREE.CylinderGeometry(.052, .062, .2, 16, 1, true), sleeve, [0, .004, -.27], Math.PI / 2 - .04, 0, 0, [1.1, 1, .8]).material.side = THREE.DoubleSide; // the sleeve
+      if (side < 0) h.scale.x = -1; h.visible = false; g.add(h); return h; };
+    this.hands = { left: hand(1), right: hand(-1) }; this.hv = { left: 0, right: 0 };
+
     // flowing water: a thin tube whose stripes run downwards
     const flowTex = canvasTex(canvas(16, 64, x => { const gr = x.createLinearGradient(0, 0, 0, 64); for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, i % 2 ? '#fff' : '#7a7a7a'); x.fillStyle = gr; x.fillRect(0, 0, 16, 64); }), { repeat: true, srgb: false });
     this.flowTex = flowTex; flowTex.repeat.set(1, 3);
     const stream = r => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .8, 1, 10, 1, true).translate(0, -.5, 0), new THREE.MeshStandardMaterial({ color: '#e4f1f2', emissive: '#435c60', roughness: .05, transparent: true, opacity: .62, alphaMap: flowTex, depthWrite: false })); m.renderOrder = 3; g.add(m); return m; };
-    this.kakei = stream(.0065); this.pour = stream(.006); this.run = stream(.0035); this.drip = stream(.0025);
+    this.kakei = stream(.0065); this.pour = stream(.006); this.off = [stream(.003), stream(.0025)]; this.run = stream(.0035); this.drip = stream(.0025);
     // rings on water and on wet stones
     this.rings = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f2fbfb', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; m.visible = false; m.userData = { a: 1, s: .1, v: .1 }; g.add(m); return m; }); this.ri = 0;
     // a soft light that shows where to press
@@ -59,6 +70,10 @@ export class Chozu {
   under() { const C = this.spout.clone().add(V(0, -.2, 0)); return this.byCup(C, this.R.clone().multiplyScalar(-.7).addScaledVector(this.D, -.75), .2, 0); }
   over(x, roll) { const C = this.bed.clone().addScaledVector(this.R, x).setY(this.bed.y + .55); return this.byCup(C, this.R.clone().multiplyScalar(-.85).addScaledVector(this.D, -.5), .16, roll); }
   stood() { const G = this.bed.clone().addScaledVector(this.R, .05).addScaledVector(this.D, .12).setY(this.bed.y + .26); return { G, q: new THREE.Quaternion().setFromEuler(e.set(0, Math.atan2(this.D.z, -this.D.x), Math.PI / 2 - .32, 'YZX')) }; }
+  palm(side) { return this.bed.clone().addScaledVector(this.R, side === 'left' ? -.11 : .11).setY(this.bed.y + .3); }
+  placeHand(k, dt, t, rub, lip) { const h = this.hands[k], show = this.on && this.stage === k; this.hv[k] = damp(this.hv[k], show ? 1 : 0, show ? 4 : 6, dt); const v = this.hv[k]; h.visible = v > .01; if (!h.visible) return;
+    const P = this.palm(k); if (lip && v > .5) P.set(lip.x, P.y, lip.z).addScaledVector(this.D, .028).addScaledVector(this.R, (k === 'left' ? 1 : -1) * .018); this.hp = this.hp || {}; this.hp[k] = this.hp[k] ? this.hp[k].lerp(P, 1 - Math.exp(-8 * dt)) : P.clone(); P.copy(this.hp[k]); const back = this.D.clone().multiplyScalar(.55 * (1 - smooth(0, 1, v))).add(V(0, -.18 * (1 - v), 0)); h.position.copy(P).add(back);
+    h.rotation.set(0, Math.atan2(-this.D.x, -this.D.z) + (k === 'left' ? .32 : -.32) + Math.sin(t * 7) * .05 * rub, 0, 'YXZ'); h.rotateX(-.1 + Math.sin(t * 5.3) * .06 * rub); h.rotateZ((k === 'left' ? -1 : 1) * (.18 + Math.sin(t * 6.1) * .1 * rub)); h.updateMatrixWorld(true); }
   set(p) { this.pose.G.copy(p.G); this.pose.q.copy(p.q); }
 
   // ---------- what the player does ----------
@@ -98,10 +113,15 @@ export class Chozu {
 
     // pouring from the lip onto the pebbles
     const lip = L.localToWorld(tw.copy(LIP)), flow = pouring ? smooth(.55, 1.35, this.roll) * clamp(this.fill * 6) : 0;
-    if (flow > .02) { const g = V(lip.x, this.bed.y + .01, lip.z); this.line(this.pour, lip, g, flow); const d = flow * dt * .42; this.fill = Math.max(0, this.fill - d); this.poured += d; this.wet = Math.min(1, this.wet + d * 4);
+    const wash = S === 'left' || S === 'right' ? S : null, onHand = wash && this.hv[wash] > .9 && flow > .02; for (const k of ['left', 'right']) this.placeHand(k, dt, t, onHand && k === wash ? 1 : 0, k === wash ? lip : null); this.handWet = Math.max(0, (this.handWet || 0) - dt / 6) + (onHand ? dt : 0); this.skin.roughness = lerp(.55, .2, clamp(this.handWet * 2)); this.skin.color.set(this.handWet > .05 ? '#e2b597' : '#e7bfa3');
+    if (onHand) { const pal = this.hands[wash].localToWorld(V(0, .016, .02)), f = this.hands[wash].localToWorld(V(-.01, .006, .12)), sd = this.hands[wash].localToWorld(V(.05, 0, -.01)); this.line(this.pour, lip, V(lip.x, pal.y, lip.z), flow); this.line(this.off[0], f, V(f.x, this.bed.y + .01, f.z), flow); this.line(this.off[1], sd, V(sd.x, this.bed.y + .01, sd.z), flow * .7);
+      const d = flow * dt * .42; this.fill = Math.max(0, this.fill - d); this.poured += d; this.wet = Math.min(1, this.wet + d * 4);
+      if (t > this.ns) { this.ring(V(lip.x, pal.y, lip.z), .003, .035, .25); this.ring(V(f.x, this.bed.y + .01, f.z), .004, .07, .3); A.chozu?.('hand', flow); this.ns = t + .09; } if (t > this.nk) { A.chozu?.('kin', clamp((f.clone().sub(this.bed).dot(this.R) + .3) / .6), flow); this.nk = t + lerp(.55, .2, flow) * (.7 + Math.random() * .6); }
+      if (this.poured >= SHARE) this.go(wash === 'left' ? 'right' : 'stand'); }
+    else if (flow > .02) { const g = V(lip.x, this.bed.y + .01, lip.z); this.off[0].visible = this.off[1].visible = false; this.line(this.pour, lip, g, flow); const d = flow * dt * .42; this.fill = Math.max(0, this.fill - d); this.poured += d; this.wet = Math.min(1, this.wet + d * 4);
       if (t > this.ns) { this.ring(g, .004, .09, .3); A.chozu?.('splash', flow); this.ns = t + .1; } if (t > this.nk) { A.chozu?.('kin', clamp((g.clone().sub(this.bed).dot(this.R) + .3) / .6), flow); this.nk = t + lerp(.5, .14, flow) * (.7 + Math.random() * .6); }
       if ((S === 'left' || S === 'right') && this.poured >= SHARE) this.go(S === 'left' ? 'right' : 'stand'); }
-    else this.pour.visible = false;
+    else this.pour.visible = this.off[0].visible = this.off[1].visible = false;
 
     // standing the ladle: what is left runs down the handle and drips from its end
     if (standing && this.upright > .8 && this.fill > .003) { const a = L.localToWorld(V(HANDLE - .04, 0, 0)), b = L.localToWorld(V(.005, 0, 0)); this.line(this.run, a, b, 1); this.line(this.drip, b, V(b.x, this.bed.y + .01, b.z), .7); this.fill = Math.max(0, this.fill - dt * .3); this.wet = Math.min(1, this.wet + dt * .3);
@@ -123,5 +143,5 @@ export class Chozu {
     const g = this.gc.getContext('2d'); g.clearRect(0, 0, 128, 128); for (const o of [0, .5]) { const q = (t * .7 + o) % 1; g.strokeStyle = `rgba(226,85,60,${(1 - q) * .95})`; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 14 + q * 44, 0, TAU); g.stroke(); } g.strokeStyle = 'rgba(255,244,222,.95)'; g.lineWidth = 3.5; g.beginPath(); g.arc(64, 64, 12, 0, TAU); g.stroke(); this.gt.needsUpdate = true;
   }
   get step() { const S = this.stage; return S === 'done' || S === 'free' ? STEPS.length : STEPS.findIndex(s => s[1].includes(S)); }
-  get hint() { return { take: '点一下石盆上的竹勺，把它拿起来', fill: '按住，把竹勺伸到竹管下接满水', left: '按住，倾斜竹勺，往左手浇水', right: '换右手，按住再浇一次', stand: '按住，把竹勺竖起来，让剩下的水顺着勺柄流下', done: '手净了，心也静了', free: this.fill < .04 ? '按住，到竹管下再接一勺' : '按住往小石子上倒水，左右移动，听地下的水琴窟' }[this.stage]; }
+  get hint() { return { take: '点一下石盆上的竹勺，把它拿起来', fill: '按住，把竹勺伸到竹管下接满水', left: '按住，倾斜竹勺，让水淋在左手上', right: '换右手，按住再淋一次', stand: '按住，把竹勺竖起来，让剩下的水顺着勺柄流下', done: '手净了，心也静了', free: this.fill < .04 ? '按住，到竹管下再接一勺' : '按住往小石子上倒水，左右移动，听地下的水琴窟' }[this.stage]; }
 }
