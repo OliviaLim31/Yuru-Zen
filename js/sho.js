@@ -11,7 +11,7 @@ export const SUTRAS = {
   kaijing: ['开经偈', '无上甚深微妙法百千万劫难遭遇我今见闻得受持愿解如来真实义', 4, 7], guanyin: ['十句观音经', '观世音南无佛与佛有因与佛有缘佛法僧缘常乐我净朝念观世音暮念观世音念念从心起念念不离心', 6, 7],
   xin: ['般若心经', '观自在菩萨行深般若波罗蜜多时照见五蕴皆空度一切苦厄舍利子色不异空空不异色色即是空空即是色受想行识亦复如是舍利子是诸法空相不生不灭不垢不净不增不减是故空中无色无受想行识无眼耳鼻舌身意无色声香味触法无眼界乃至无意识界无无明亦无无明尽乃至无老死亦无老死尽无苦集灭道无智亦无得以无所得故菩提萨埵依般若波罗蜜多故心无挂碍无挂碍故无有恐怖远离颠倒梦想究竟涅槃三世诸佛依般若波罗蜜多故得阿耨多罗三藐三菩提故知般若波罗蜜多是大神咒是大明咒是无上咒是无等等咒能除一切苦真实不虚故说般若波罗蜜多咒即说咒曰揭谛揭谛波罗揭谛波罗僧揭谛菩提萨婆诃', 5, 7],
 };
-const INK = '#15120f', RED = '#b3321f', GOLD = '#b0874a', GLOW = '#f0d9a2', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], WRITE = .014, ML = .055, MR = .03, MT = .03, LIVE = 420, TURNS = 5;
+const INK = '#15120f', RED = '#b3321f', GOLD = '#b0874a', GLOW = '#f0d9a2', PW = .118, PH = .158, STONE = [.325, 0, 0], WELL = [.325, .0165, -.028], TOP_EDGE = -.084, ML = .055, MR = .03, MT = .03, LIVE = 420, TURNS = 5;
 // the way through, shown along the bottom like the steps of making tea
 export const STEPS = [['选经', ['pick', 'open']], ['滴水', ['water']], ['磨墨', ['grind']], ['取笔', ['take']], ['蘸墨', ['dip']], ['书写', ['write']], ['落印', ['seal', 'done']]];
 
@@ -137,7 +137,7 @@ export class Sho {
     this.ink = Math.max(0, this.ink - .024); this.k++; this.i = 0; this.got = 0; this.fresh = false; this.gap = this.auto ? .07 : .05; const G = glyph(this.text[this.n]); if (this.k < G.s.length) return; this.bake(this.n - this.n0, this.alpha()); this.ctx.audio.written?.(this.n); this.k = 0; this.n++; this.gap = .2; this.keep(); if (this.n >= this.text.length) return this.complete();
     if (this.n - this.n0 >= this.C * this.R) { this.n0 = this.n; this.turn(); this.sheetOut = 1; } else this.marks(); this.ctx.refresh();
   }
-  alpha() { return lerp(.7, .95, smooth(0, .35, this.ink)); }
+  alpha() { return lerp(.42, 1, smooth(0, .3, this.ink)); } // full black ink until the brush is nearly dry, then paler
   complete() { this.auto = this.press = false; this.ctx.audio.rake(0); this.ctx.audio.brush?.(0); this.done[this.id] = 0; store.set('sho', this.done); this.restPose(); if (this.text.length > this.C * this.R) { this.lay(Math.ceil(this.text.length / 17), 17, .49 / 17, 88, 0); for (let i = 0; i < this.text.length; i++) this.bake(i); } this.live.visible = false; this.set('seal'); } // a long sutra is shown whole, seventeen to a line as the old copyists wrote
 
   // ---------- seal and petals ----------
@@ -164,7 +164,7 @@ export class Sho {
 
   // ---------- every frame ----------
   tick(t, dt) {
-    this.show = damp(this.show, this.want || 0, 6, dt); const vis = this.show > .02; for (const p of this.props) p.visible = vis; if (vis) { const s = this.show; this.felt.scale.setScalar(lerp(.6, 1, s)); this.sheet.scale.setScalar(lerp(.5, 1, s)); const b = this.stage === 'seal' || this.stage === 'done' ? (this.bookS = damp(this.bookS ?? 1, 0, 5, dt)) : (this.bookS = 1); const w = this.bw = damp(this.bw || 0, this.stage === 'write' ? 1 : 0, 4, dt); this.book.scale.setScalar(Math.max(.001, s * b * lerp(1, .82, w))); this.book.position.z = lerp(-.172, -.146, w); this.book.visible = b > .02; }
+    this.show = damp(this.show, this.want || 0, 6, dt); const vis = this.show > .02; for (const p of this.props) p.visible = vis; if (vis) { const s = this.show; this.felt.scale.setScalar(lerp(.6, 1, s)); this.sheet.scale.setScalar(lerp(.5, 1, s)); const b = this.stage === 'seal' || this.stage === 'done' ? (this.bookS = damp(this.bookS ?? 1, 0, 5, dt)) : (this.bookS = 1); this.book.scale.setScalar(Math.max(.001, s * b)); this.book.position.z = -.172; this.book.visible = b > .02; }
     const a = this.ctx.audio, b = this.brush; this.rub = (this.rub || 0) * Math.exp(-dt * 7);
     if (this.on) {
       this.t = (this.t || 0) + dt; const T = this.t; this.gap = Math.max(0, (this.gap || 0) - dt);
@@ -187,10 +187,10 @@ export class Sho {
       if (this.gap && this.stage === 'write' && !this.auto) k = 12; b.position.lerp(P.p, 1 - Math.exp(-k * dt)); b.quaternion.slerp(P.q, 1 - Math.exp(-Math.min(k, 12) * dt));
       const down = this.stage === 'write' && b.position.y < .0075; this.hairs.scale.y = damp(this.hairs.scale.y, down ? .8 : 1, 20, dt); this.hairs.scale.x = this.hairs.scale.z = damp(this.hairs.scale.x, down ? 1.16 : 1, 20, dt);
       a.rake(this.stage === 'grind' && this.rub > .05 ? this.rub * .75 : 0, true); a.brush?.(down && this.rub > .05 ? Math.min(1, this.rub) : 0); if (down && !this.wasDown) a.touch?.(); this.wasDown = down;
-      // sheet: slides so that the hand stays in one place
+      // sheet: lies still just below the book while one writes
       if (this.sheetOut) { this.sheetOut = Math.max(0, this.sheetOut - dt / .95); if (this.sheetOut < .5 && !this.swapped) { this.swapped = 1; this.page(this.n); } if (!this.sheetOut) this.swapped = 0; }
-      const i = clamp(this.n - this.n0, 0, this.SC * this.SR - 1), want = this.stage === 'seal' || this.stage === 'done' ? .012 : this.sc ? WRITE - this.at(i)[1] : 0; if (this.sc) { this.sheetZ = this.sheetZ === null || this.sheetZ === undefined ? want : damp(this.sheetZ, want, 7, dt); this.sheet.position.z = this.sheetZ; this.sheet.position.x = this.sheetOut ? -Math.sin(this.sheetOut * Math.PI) * .9 : 0; }
-      if (this.stage === 'write' && this.sc && !this.sheetOut) { const [x, z] = this.at(i); this.live.visible = true; this.live.position.set(x, .0037, z); this.drawLive(t); this.ctx.follow(x); } else this.live.visible = false;
+      const i = clamp(this.n - this.n0, 0, this.SC * this.SR - 1), want = this.stage === 'seal' || this.stage === 'done' ? .012 : this.sc ? TOP_EDGE + this.sh / 2 : 0; if (this.sc) { this.sheetZ = this.sheetZ === null || this.sheetZ === undefined ? want : damp(this.sheetZ, want, 7, dt); this.sheet.position.z = this.sheetZ; this.sheet.position.x = this.sheetOut ? -Math.sin(this.sheetOut * Math.PI) * .9 : 0; }
+      if (this.stage === 'write' && this.sc && !this.sheetOut) { const [x, z] = this.at(i); this.live.visible = true; this.live.position.set(x, .0037, z); this.drawLive(t); } else this.live.visible = false;
       if (this.stage === 'seal' && this.t === T) { const s = this.seal, q = clamp((T - 1.9) / 1.5), x = this.cx - this.sw / 2 + ML * .5, z = this.sheet.position.z + this.sh / 2 - MT - .0135; s.visible = q > 0 && q < 1; const d = smooth(0, .42, q); s.position.set(lerp(x + .13, x, d), q < .42 ? lerp(.13, .022, d) : q < .5 ? lerp(.022, .0036, (q - .42) / .08) : q < .68 ? .0036 : lerp(.0036, .12, smooth(.68, 1, q)), lerp(z + .06, z, d)); if (q >= .5 && !this.stamped) { this.stamp(); a.sfx('stone'); } if (q >= 1) { this.petals.visible = true; this.pt = 0; this.ctx.reward(this.title); this.set('done'); } }
     }
     if (this.on && this.stage === 'write') { const band = this.auto ? 0 : this.ink < .03 ? 2 : this.ink < .16 ? 1 : 0, k = band && !this.act || this.act ? 'shoReach' : 'shoWrite'; if (band !== this.band) { this.band = band; this.ctx.refresh(); } if (k !== this.key && !this.press && (k === 'shoReach' || !this.act)) { this.key = k; this.ctx.go(k); } } // when the ink runs low the view moves over to the stone
