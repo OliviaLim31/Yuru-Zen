@@ -10,15 +10,18 @@ const D3 = 146.83, semi = n => D3 * 2 ** (n / 12);
 export const KOTO = [12, 5, 7, 8, 12, 13, 17, 19, 20, 24, 25, 29, 31].map(semi), KOTO_KEYS = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash'];
 export const FUE = [24, 25, 29, 31, 32, 36, 37, 41, 43, 44].map(n => semi(n + 12)), FUE_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
 export const KOTO_LABEL = 'QWERTYUIOP[]\\'.split(''), FUE_LABEL = 'ASDFGHJKL;'.split('');
-export const AT = { x: 1, z: -12.3 }; // the koto's middle: in the study's back left corner, its tail to the back wall; the player sits by the side wall and faces the round window
+export const AT = { x: 1.15, z: -12.25 }; // the koto's middle, in the study's back left corner
+// it is set square to the round window, the way the tray desk is set square to the garden: the player looks straight at the window over the strings
+const WIN = { x: 7.2, z: -10.55 }, AIM = Math.atan2(WIN.z - AT.z, WIN.x - AT.x), FW = [Math.cos(AIM), Math.sin(AIM)], RT = [-Math.sin(AIM), Math.cos(AIM)]; // facing, and the player's right (towards the head)
+const wp = (lx, lz) => [AT.x + RT[0] * lx - FW[0] * lz, AT.z + RT[1] * lx - FW[1] * lz]; // koto-local x, z to the floor of the room
 
 const L = 1.82, W = .25, TOP = .1, SY = TOP + .019, std = o => interior(new THREE.MeshStandardMaterial(o));
 const SZ = i => -.106 + i * (.212 / 12); // string i across the body: 1 farthest from the player, 13 nearest
 
 export class Gaku {
   constructor(scene, audio) {
-    this.audio = audio; this.on = false; const g = this.g = new THREE.Group(); g.position.set(AT.x, FL, AT.z); g.rotation.y = -Math.PI / 2; scene.add(g); this.inst = null; // the koto's length runs along local x; turned, its head points into the room and its player side to the side wall
-    this.sign(scene); this.petal(scene); this.played = 0;
+    this.audio = audio; this.on = false; const g = this.g = new THREE.Group(); g.position.set(AT.x, FL, AT.z); g.rotation.y = -(AIM + Math.PI / 2); scene.add(g); this.inst = null; // the koto's length runs along local x; turned, its head points into the room and its player side to the side wall
+    this.sign(scene); this.petal(scene);
     // the body: dark paulownia top, rosewood sides, gently arched and a little wider at the head, its ends rounded
     const HW = t => lerp(.132, .15, t), ARCH = .02, topAt = (zn) => TOP - ARCH * (1 - Math.cos(zn * Math.PI / 2)); // t: 0 at the tail, 1 at the head; zn: -1..1 across
     const geo = new THREE.BoxGeometry(L, .06, 1, 72, 1, 14), p = geo.attributes.position;
@@ -67,7 +70,7 @@ export class Gaku {
     this.holes = [-.12, ...[0, 1, 2, 3, 4, 5, 6].map(i => -.02 + i * .03)].map((x, i) => { const h = new THREE.Mesh(new THREE.CircleGeometry(i ? .0036 : .0045, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#16100c' })); h.position.set(x, .0106, 0); fue.add(h); return h; });
     this.glow = new THREE.Mesh(new THREE.CircleGeometry(.009, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0d9a2', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); this.glow.position.y = .0112; fue.add(this.glow);
     this.restAt = { p: new THREE.Vector3(-.7, .013, -.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2 - .15, 0)) }; fue.position.copy(this.restAt.p); fue.quaternion.copy(this.restAt.q); g.add(fue);
-    this.lift = 0; this.lastBlow = -9; this.held = []; this.voice = null; this.box = new THREE.Box3(V(.08, FL, -13.38), V(1.75, FL + 2.25, -11.2)); // the whole corner: koto, flute and the sign above
+    this.lift = 0; this.lastBlow = -9; this.held = []; this.voice = null; this.box = new THREE.Box3(V(.08, FL, -13.38), V(1.95, FL + 2.25, -11.2)); // the whole corner: koto, flute and the sign above
   }
   // the sign above the corner: a framed washi board with a big 楽 over a disc of gold leaf, "音を楽しむ" down the side, hung from a purple cord
   sign(scene) {
@@ -95,23 +98,25 @@ export class Gaku {
   // where to stand and look. The corner, to choose; beside the strings for the koto; sitting with the flute raised; both facing the round window
   get spot() { return { n: '乐器', z: 'study', p: [2.75, FL + 1.22, -10.15], l: [1.6, FL + .84, -12.75], f: 50, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; } // the corner sits to the left of the picker
   get spotTall() { return { ...this.spot, l: [1.05, FL + .82, -12.75], small: 1 }; }
-  get koto() { return { n: '筝', z: 'study', p: [.45, FL + .84, -12.2], l: [1.7, FL + .2, -11.65], f: 62, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; }
-  get kotoTall() { return { n: '筝', z: 'study', p: [AT.x - .02, FL + .62, AT.z + L / 2 + .3], l: [AT.x, FL + .06, AT.z - .32], f: 50, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; } // on a narrow phone: from the head end, so the strings run up the screen
+  get koto() { const [x, z] = wp(.45, 0), cx = x - FW[0] * .8, cz = z - FW[1] * .8; return { n: '筝', z: 'study', p: [cx, FL + .84, cz], l: [cx + FW[0] * 1.6, FL + .19, cz + FW[1] * 1.6], f: 56, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; }
+  get kotoTall() { const [px, pz] = wp(L / 2 + .3, -.02), [lx, lz] = wp(-.32, 0); return { n: '筝', z: 'study', p: [px, FL + .62, pz], l: [lx, FL + .06, lz], f: 50, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; } // on a narrow phone: from the head end, so the strings run up the screen
   get flute() { return { n: '笛', z: 'study', p: [.7, FL + .92, -12.7], l: [7.2, FL + 1.3, -10.55], f: 50, yaw: 0, pit: [0, 0], zoom: [.85, 1.1], head: 1 }; }
   hit(r) { return r.ray.intersectsBox(this.box); }
-  // after a good while of playing, cherry petals drift down over the instrument, as when a page of calligraphy is finished
+  // cherry petals drifting down over the instrument while it is played, as when a page of calligraphy is finished
   petal(scene) {
     const sh = new THREE.Shape(); sh.moveTo(0, -.5); sh.bezierCurveTo(.5, -.2, .42, .34, .1, .5); sh.lineTo(0, .4); sh.lineTo(-.1, .5); sh.bezierCurveTo(-.42, .34, -.5, -.2, 0, -.5);
     const m = this.petals = new THREE.InstancedMesh(new THREE.ShapeGeometry(sh, 8).rotateX(-Math.PI / 2), std({ color: '#ffffff', roughness: .7, side: THREE.DoubleSide }), 80); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false;
-    const r = rng(21), c = new THREE.Color(); this.fall = [...Array(80)].map((_, i) => { m.setColorAt(i, c.set(r() > .4 ? '#f7c9d3' : '#fdeef0')); return { x: r.range(-1, 1), z: r.range(-1, 1), t: r() * 3.4, s: r.range(.012, .02), a: r() * 6, w: r.range(.5, 1.3), v: r.range(.16, .24) }; }); scene.add(m);
+    const r = rng(21), c = new THREE.Color(); this.fall = [...Array(80)].map((_, i) => { m.setColorAt(i, c.set(r() > .4 ? '#f7c9d3' : '#fdeef0')); return { x: r(), z: r(), t: r() * 7, s: r.range(.012, .02), a: r() * 6, w: r.range(.5, 1.3), v: r.range(.16, .24), rest: r.range(2.5, 4.5) }; }); scene.add(m);
   }
-  bloom() { const k = this.inst, c = k === 'koto' ? V(AT.x, FL, AT.z + .35) : this.cam ? this.cam.position.clone().addScaledVector(this.cam.getWorldDirection(V()).setY(0).normalize(), 1.05).setY(FL) : V(AT.x, FL, AT.z); this.bl = { c, w: k === 'koto' ? [.32, .75] : [.6, .45], t: 0 }; this.petals.visible = true; this.onReward?.(k); }
+  bloom(k) { if (!k) { this.bl = null; this.petals.visible = false; return; } // petals keep drifting down for as long as an instrument is in hand
+    let c, u, v; if (k === 'koto') { const [x, z] = wp(.15, -.05); c = V(x, 0, z); u = V(RT[0], 0, RT[1]).multiplyScalar(.85); v = V(FW[0], 0, FW[1]).multiplyScalar(.4); } else { const S = this.flute, d = V(S.l[0] - S.p[0], 0, S.l[2] - S.p[2]).normalize(); c = V(S.p[0], 0, S.p[2]).addScaledVector(d, .85); u = V(-d.z, 0, d.x).multiplyScalar(.55); v = d.multiplyScalar(.3); }
+    this.bl = { c, u, v, t: 0, k: k === 'fue' ? 1.6 : 1, h: 1.05, follow: k === 'fue' }; this.petals.visible = true; }
   enter() { this.on = true; this.inst = null; this.petals.visible = false; this.audio.mood?.(0); } // the background music goes quiet until one leaves
-  choose(k) { this.held = []; this.blow(); this.cur = -1; this.inst = k; this.played = 0; this.petals.visible = false; this.bl = null; } // one instrument at a time
+  choose(k) { this.held = []; this.blow(); this.cur = -1; this.inst = k; this.bloom(k); } // one instrument at a time
   exit() { this.on = false; this.inst = null; this.petals.visible = false; this.bl = null; this.held = []; this.blow(); this.audio.mood?.(1); }
 
   // ---------- the koto ----------
-  pluck(i, v = .8) { const s = this.strings[i]; if (!s) return; s.a = 1; s.t = 0; this.count(); this.audio.strum?.(KOTO[i], v, (SZ(i) / W) * .6); }
+  pluck(i, v = .8) { const s = this.strings[i]; if (!s) return; s.a = 1; s.t = 0; this.audio.strum?.(KOTO[i], v, (SZ(i) / W) * .6); }
   at(r) { // which string is under the pointer, if any
     const inv = this.g.matrixWorld.clone().invert(), o = r.ray.origin.clone().applyMatrix4(inv), d = r.ray.direction.clone().transformDirection(inv); if (Math.abs(d.y) < 1e-4) return -1; const k = (SY - o.y) / d.y, x = o.x + d.x * k, z = o.z + d.z * k;
     if (k < 0 || Math.abs(x) > L / 2 || Math.abs(z) > W / 2 + .01) return -1; return clamp(Math.round((z + .106) / (.212 / 12)), 0, 12);
@@ -121,9 +126,8 @@ export class Gaku {
   up() { this.cur = -1; }
 
   // ---------- the flute: one breath, the last key held sounds ----------
-  press(n) { if (this.inst !== 'fue') return; if (!this.held.includes(n)) { this.held.push(n); this.count(); } this.blow(); }
+  press(n) { if (this.inst !== 'fue') return; if (!this.held.includes(n)) this.held.push(n); this.blow(); }
   release(n) { this.held = this.held.filter(x => x !== n); this.blow(); }
-  count() { if (this.on && ++this.played === 40) this.bloom(); } // forty notes in one sitting
   blow() { const n = this.held.at(-1); this.note = n ?? null; this.audio.fue?.(n == null ? 0 : FUE[n]); if (n != null) this.lastBlow = performance.now() / 1000; }
   key(e, down) {
     if (e.metaKey || e.ctrlKey || e.altKey) return false; const k = this.inst === 'koto' ? KOTO_KEYS.indexOf(e.code) : -1, f = this.inst === 'fue' ? FUE_KEYS.indexOf(e.code) : -1; if (k < 0 && f < 0) return false; e.preventDefault();
@@ -132,9 +136,13 @@ export class Gaku {
 
   // ---------- every frame ----------
   tick(t, dt, camera) {
-    this.cam = camera; const B = this.bl; if (B && this.petals.visible) { B.t += dt; const o = this._o ||= new THREE.Object3D(); this.fall.forEach((f, i) => { const q = Math.max(0, B.t - f.t), px = B.c.x + f.x * B.w[0], pz = B.c.z + f.z * B.w[1], on = Math.abs(px - AT.x) < .14 && Math.abs(pz - AT.z) < .9, floor = FL + (on ? TOP + .004 : .006), y = Math.max(floor, FL + 1.05 - q * f.v), air = y > floor + .001;
-      if (air) { f.rx = undefined; o.position.set(px + Math.sin(q * f.w * 1.4 + f.a) * .05, y, pz + Math.cos(q * f.w + f.a) * .03); o.rotation.set(Math.sin(q * 2.1 + f.a) * .9, f.a + q * .6, Math.cos(q * 1.7) * .9); } else { f.rx ??= [px + Math.sin(q * f.w * 1.4 + f.a) * .05, pz + Math.cos(q * f.w + f.a) * .03]; o.position.set(f.rx[0], floor, f.rx[1]); o.rotation.set(0, f.a, 0); }
-      o.scale.setScalar(B.t > f.t ? f.s : .0001); o.updateMatrix(); this.petals.setMatrixAt(i, o.matrix); }); this.petals.instanceMatrix.needsUpdate = true; }
+    const B = this.bl; if (B && this.petals.visible) { B.t += dt;
+      if (B.follow && B.t < 3.6) { const d = camera.getWorldDirection(V()).setY(0).normalize(); B.c.copy(camera.position).addScaledVector(d, 1.5).setY(0); B.u.set(-d.z, 0, d.x).multiplyScalar(1); B.v.copy(d).multiplyScalar(.6); B.h = camera.position.y - FL + .75; } /* in front of whoever holds the flute, once the camera has arrived */
+      const o = this._o ||= new THREE.Object3D(), p = V(); this.fall.forEach((f, i) => { const e = B.t - f.t; if (e < 0) { o.scale.setScalar(.0001); o.updateMatrix(); this.petals.setMatrixAt(i, o.matrix); return; }
+      const P = B.h / f.v + f.rest, n = Math.floor(e / P), q = e - n * P, hx = (f.x + n * .618) % 1 * 2 - 1, hz = (f.z + n * .382) % 1 * 2 - 1; p.copy(B.c).addScaledVector(B.u, hx).addScaledVector(B.v, hz); // each fall lands somewhere new
+      const dx = p.x - AT.x, dz = p.z - AT.z, on = Math.abs(dx * RT[0] + dz * RT[1]) < .9 && Math.abs(dx * FW[0] + dz * FW[1]) < .14, floor = FL + (on ? TOP + .004 : .006), y = Math.max(floor, FL + B.h - q * f.v);
+      if (y > floor + .001) { o.position.set(p.x + Math.sin(q * f.w * 1.4 + f.a) * .05, y, p.z + Math.cos(q * f.w + f.a) * .03); o.rotation.set(Math.sin(q * 2.1 + f.a) * .9, f.a + q * .6, Math.cos(q * 1.7) * .9); } else { const t = B.h / f.v; o.position.set(p.x + Math.sin(t * f.w * 1.4 + f.a) * .05, floor, p.z + Math.cos(t * f.w + f.a) * .03); o.rotation.set(0, f.a, 0); }
+      o.scale.setScalar(f.s * B.k * clamp((P - q) / 1.2) * clamp(q / .3)); o.updateMatrix(); this.petals.setMatrixAt(i, o.matrix); }); this.petals.instanceMatrix.needsUpdate = true; }
     for (const s of this.strings) if (s.a > .002) { s.t += dt; s.a *= Math.exp(-dt * 2.4); const w = Math.sin(s.t * 90) * s.a; s.m.position.y = SY + w * .0016; s.m.material.emissive.setRGB(.55 * s.a, .4 * s.a, .16 * s.a); } else if (s.a) { s.a = 0; s.m.position.y = SY; s.m.material.emissive.setRGB(0, 0, 0); }
     // the flute comes up to the lips once it is chosen, and goes back down to its cloth after
     const want = this.on && this.inst === 'fue' ? 1 : 0; /* with the flute chosen it stays at the lips */ this.lift = damp(this.lift, want, want ? 7 : 3, dt); const F = this.fue;
