@@ -69,7 +69,7 @@ export class Audio {
     else { V.gv.gain.cancelScheduledValues(t); V.gv.gain.setTargetAtTime(0, t, .08); V.nb.gain.setTargetAtTime(0, t, .06); }
     V.f = on ? f : 0;
   }
-  mood(k) { this.duckK = k; if (!this.ready) return; this.bus.gain.setTargetAtTime((LOUD[this.opt.tune] || 1) * k, this.ctx.currentTime, .8); } // the background music steps back while one plays
+  mood(k) { this.duckK = k; if (!this.ready) return; this.bus.gain.setTargetAtTime((LOUD[this.opt.tune] || 1) * k, this.ctx.currentTime, k < .05 ? .22 : .8); } // the background music goes quiet while one plays
   chozu(kind, v = 1) { // water from the basin: a trickle into the ladle, a splash on stones, and the buried jar answering (suikinkutsu)
     if (!this.ready || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + .01, w = lv(this.opt.water), F = this.fx, r = Math.random;
     if (kind === 'fill') { this.hiss(t, .22, 2200 + v * 1400, 2800 + v * 1600, .11 * w, 1.8, 'bandpass', F); this.hiss(t, .2, 700 + v * 500, 900 + v * 600, .07 * w, 1.4, 'bandpass', F); this.tone(900 + v * 500 + r() * 80, 1100 + v * 600, t, .06, .016 * w, 'sine', F); }
