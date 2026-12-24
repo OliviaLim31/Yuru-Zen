@@ -118,7 +118,7 @@ export class Noel {
     this.tree = xmas(); this.tree.scale.setScalar(1.55); this.tree.visible = this.on; const keep = new Map(); this.tree.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.material?.isMeshStandardMaterial && !keep.has(o.material)) { const c = o.material.clone(); c.onBeforeCompile = o.material.onBeforeCompile; c.customProgramCacheKey = o.material.customProgramCacheKey; c.userData.noSnow = true; keep.set(o.material, c); } if (keep.has(o.material)) o.material = keep.get(o.material); }); /* the tree stays green */ scene.add(this.tree);
     this.tm = {}; const near = (m, h) => { const q = new THREE.Color(h); return m.color && Math.abs(m.color.r - q.r) + Math.abs(m.color.g - q.g) + Math.abs(m.color.b - q.b) < .02; }; for (const [o, c] of keep) { if (near(o, '#b01d18')) this.tm.red = c; else if (near(o, '#e2ac45')) this.tm.gold = c; else if (near(o, '#f5e9dc')) this.tm.pearl = c; }
     this.tree.traverse(o => { if (o.isInstancedMesh && o.instanceColor && o.material?.isMeshStandardMaterial) { this.leaf = o; this.leaf0 = o.instanceColor.array.slice(); } else if (o.isInstancedMesh && o.material?.isMeshBasicMaterial) { o.material = o.material.clone(); this.bulbs = o; } });
-    this.deco = { leaf: 'pine', ball: 'akakin', light: 'warm', ...(st.deco || {}) }; this.tz = st.tz || []; this.dcat = 'leaf';
+    this.deco = { leaf: 'pine', ball: 'akakin', light: 'warm', ...(st.deco || {}) }; this.tz = st.tz || []; this.gift = st.gift || null; this.dcat = 'leaf';
     this.tzG = new THREE.Group(); this.tree.add(this.tzG); this.tzM = []; this.tzs();
     this.gifts(); this.decorate();
     this.manG = null; this.ball = null; this.show();
