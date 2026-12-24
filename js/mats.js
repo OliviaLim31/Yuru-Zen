@@ -19,6 +19,7 @@ export function interior(m) {
   if (m.userData.glow) glowers.push([c, m.userData.glow]);
   interiorSet.add(c); inCache.set(m, c); return c;
 }
+export const isInterior = m => interiorSet.has(m);
 export function toInterior(o) { o.traverse(c => { if (c.isMesh && c.material) c.material = interior(c.material); }); return o; }
 export const glowers = []; // [material, fn(night)->intensity]
 
