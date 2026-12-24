@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { V, TAU, clamp, lerp, damp, smooth, rng, store, canvas, canvasTex } from './util.js';
 import { xmas } from './props.js';
-import { groundY, ISLAND_RINGS, sdPond } from './garden.js';
+import { groundY, ISLAND_RINGS } from './garden.js';
 import { isInterior } from './mats.js';
 
 export const MAN_AT = { x: 1.75, z: 3.75 }; // the open snow in front of the island, where snowmen are rolled
@@ -167,26 +167,6 @@ export class Noel {
       const open = !!this.gift.open[i]; if (open) { lid.visible = false; shine.visible = false; } this.box.push({ g, lid, base, shine, open, t: open ? 2 : -1, h }); }); }
   hitGift(ray) { if (!this.on || !this.giftG) return -1; const h = ray.intersectObjects(this.giftG.children, true)[0]; if (!h) return -1; let o = h.object; while (o.parent !== this.giftG) o = o.parent; const i = this.box.findIndex(b => b.g === o); return i >= 0 && !this.box[i].open ? i : -1; }
   unwrap(i) { const b = this.box[i]; if (!b || b.open) return null; b.open = true; b.t = 0; b.shine.visible = true; this.gift.open[i] = 1; this.gift.got++; this.save(); return GIFTS[this.gift.pick[i]]; }
-  // ---- skating on the frozen pond ----
-  // the ice the skater may cross: the pond less a margin at the rim, and under the bridge only where it arches high
-  iceSd(x, z) { let d = sdPond(x, z) + .42; for (const s of [-1, 1]) { const bx = Math.abs(x + 7.35 - s * 1.8) - 1.05, bz = Math.abs(z - 1.2) - .82, br = Math.hypot(Math.max(bx, 0), Math.max(bz, 0)) + Math.min(Math.max(bx, bz), 0); d = Math.max(d, -br); } /* the bridge's two ends; under its high middle one can duck through */ for (const [a, b, r] of [[-7.1, 2.4, .55], [-6.65, 2.05, .4], [-9.0, 3.9, .52]]) d = Math.max(d, r - Math.hypot(x - a, z - b)); return d; } // the stones standing in the pond are in the way too
-  hitPond(ray) { if (!this.on) return false; const p = V(); return !!ray.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), .1), p) && sdPond(p.x, p.z) < -.1; }
-  get skateSpot() { const S = this.sk; return { n: '冰上', z: 'garden', p: [S.x, -.1 + 1.5, S.z], l: [S.x + Math.sin(S.yaw) * 3, .7, S.z + Math.cos(S.yaw) * 3], f: 62, yaw: 0, pit: [0, 0], zoom: [1, 1] }; }
-  skateStart() { this.sk = { x: -5.75, z: 3.0, yaw: -1.62, v: 0, steer: 0, keys: {}, kick: 0, last: null, ink: 0 }; this.ctx.garden.ice.ctx.lineCap = 'round'; return this.skateSpot; }
-  skateKey(code, down) { const k = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'f' }[code]; if (!k || !this.sk) return false; this.sk.keys[k] = down; return true; }
-  skateTick(dt, spot, live) { const S = this.sk; if (!S || !live) return; const K = S.keys, A = this.ctx.audio;
-    // pushing off: a long glide each stride; braking scrapes; turning is easier when moving
-    S.kick -= dt; if (K.f && S.kick <= 0) { S.v = Math.min(3.4, S.v + 1.05 * (1 - S.v / 4.2)); S.kick = .62; A?.sfx('skate'); S.bob = 1; }
-    if (K.b && S.v > .05) { S.v *= Math.exp(-2.4 * dt); if ((S.scr = (S.scr || 0) - dt) <= 0) { A?.sfx('scrape'); S.scr = .35; } }
-    S.v *= Math.exp(-.1 * dt); const turn = ((K.r ? 1 : 0) - (K.l ? 1 : 0)) * (1.1 + S.v * .35) * dt + S.steer; S.steer = 0; S.yaw -= turn;
-    const nx = S.x + Math.sin(S.yaw) * S.v * dt, nz = S.z + Math.cos(S.yaw) * S.v * dt;
-    if (this.iceSd(nx, nz) < 0) { S.x = nx; S.z = nz; } else { // the rim: glance off it and lose some speed
-      const e = .02, gx = this.iceSd(nx + e, nz) - this.iceSd(nx - e, nz), gz = this.iceSd(nx, nz + e) - this.iceSd(nx, nz - e), gl = Math.hypot(gx, gz) || 1, dx = Math.sin(S.yaw), dz = Math.cos(S.yaw), d = (dx * gx + dz * gz) / gl, rx = dx - 2 * d * gx / gl, rz = dz - 2 * d * gz / gl;
-      S.yaw = Math.atan2(rx, rz); S.v *= .45; if (S.v > .4) A?.sfx('pop'); }
-    // the blade's line, drawn into the ice
-    const I = this.ctx.garden.ice; if (S.v > .2) { const [px, py] = I.at(S.x + Math.cos(S.yaw) * .06, S.z - Math.sin(S.yaw) * .06); if (S.last) { const c = I.ctx; c.strokeStyle = `rgba(255,255,255,${Math.min(.5, .15 + S.v * .1)})`; c.lineWidth = 1.6; c.beginPath(); c.moveTo(...S.last); c.lineTo(px, py); c.stroke(); S.ink += dt; if (S.ink > .1) { I.tex.needsUpdate = true; S.ink = 0; } } S.last = [px, py]; } else S.last = null;
-    S.bob = Math.max(0, (S.bob || 0) - dt * 2.4); const duck = (1 - smooth(.45, 1.15, Math.abs(S.z - 1.2))) * (1 - smooth(.6, 1.1, Math.abs(S.x + 7.35))), h = lerp(1.5, .4, duck) - Math.sin(S.bob * Math.PI) * .05, sw = Math.sin(this.t0 = (this.t0 || 0) + dt * (1.2 + S.v)) * .02 * Math.min(1, S.v);
-    spot.p[0] = S.x + Math.cos(S.yaw) * sw; spot.p[1] = -.1 + h; spot.p[2] = S.z - Math.sin(S.yaw) * sw; spot.l[0] = S.x + Math.sin(S.yaw) * 3; spot.l[1] = lerp(.7, .32, duck); spot.l[2] = S.z + Math.cos(S.yaw) * 3; }
   show() { if (this.manG) { this.scene.remove(this.manG); this.manG = null; } if (this.man && this.on && this.stage !== 'roll1' && this.stage !== 'roll2') { const g = this.manG = snowman(this.stage === 'dress' ? { ...this.man, ...this.look } : this.man); g.position.set(this.man.x, groundY(this.man.x, this.man.z) - .02, this.man.z); g.rotation.y = this.man.r; this.scene.add(g); } }
   hitMan(ray) { if (!this.manG || !this.on) return false; const b = new THREE.Box3().setFromObject(this.manG); return ray.ray.intersectsBox(b); }
   // making one
@@ -205,7 +185,7 @@ export class Noel {
   get grown() { return this.ball ? clamp((this.ball.r - .07) / (this.target - .07)) : 0; }
   tick(t, dt, camera, sizePx) {
     const want = this.on ? 1 : 0; this.k = damp(this.k, want, want ? 1.2 : 2.4, dt); if (!this.on && this.k < .01 && this.flakes.visible) { this.flakes.visible = this.tree.visible = false; if (this.giftG) this.giftG.visible = false; if (this.rock) this.rock.o.visible = true; }
-    this.SN.value = this.k * .9; if (this.ctx.garden?.ice) this.ctx.garden.ice.u.value = this.k; this.U.uA.value = this.k; this.U.uT.value = t; this.U.uPx.value = sizePx; this.U.uC.value.setScalar(lerp(1, .62, this.ctx.night?.() || 0));
+    this.SN.value = this.k * .9; this.U.uA.value = this.k; this.U.uT.value = t; this.U.uPx.value = sizePx; this.U.uC.value.setScalar(lerp(1, .62, this.ctx.night?.() || 0));
     if (this.on && this.rock) this.rock.o.visible = false; if (this.on && this.rock && !this.ctx.gEdit.items.includes(this.rock)) this.place(); // the garden was rebuilt: find the stone again
     for (const z of this.tzM) z.g.rotation.z = Math.sin(t * 1.3 + z.ph) * .06; // tanzaku sway in the wind
     for (const b of this.box || []) if (b.t >= 0 && b.t < 2) { b.t += dt; const e = smooth(0, 1, b.t / .9); b.lid.position.y = b.h * .82 + e * .55; b.lid.rotation.set(e * 1.2, 0, e * .6); b.lid.position.x = e * .25; b.lid.visible = b.t < 1.1; b.shine.scale.setScalar(.4 + Math.sin(Math.min(b.t, 1.6) / 1.6 * Math.PI) * 1.4); if (b.t >= 1.6) b.shine.visible = false; }

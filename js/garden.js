@@ -32,24 +32,13 @@ export function* buildGarden(scene, quality) {
     for (const [x, z, s] of [[-7.1, 2.4, .42], [-6.65, 2.05, .26], [-9.0, 3.9, .34]]) k.add(M.stoneB, rockGeo(4), [x, -.14, z], [0, x, 0], [s, s * .8, s]); g.add(k.build()); }
   const W = new Reflector(new THREE.PlaneGeometry(8.4, 10), { textureWidth: 768, textureHeight: 768, clipBias: .002, multisample: 0, shader: { name: 'pond', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform sampler2D tDiffuse, tMarks; varying vec4 vUv; varying vec3 vW; uniform float uTime,uNight,uIce; uniform vec3 uSunC,uSunW; uniform vec4 rip[8]; ${NOISE} ${POND_GLSL}
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec4 vUv; varying vec3 vW; uniform float uTime,uNight; uniform vec3 uSunC,uSunW; uniform vec4 rip[8]; ${NOISE} ${POND_GLSL}
       float hh(vec2 p){ float h=vn(vec3(p*2.3+uTime*.18,uTime*.22))*.5+vn(vec3(p*5.1-uTime*.12,uTime*.3+4.))*.22; for(int i=0;i<8;i++){ float t=uTime-rip[i].z; if(t<0.||t>5.) continue; float d=length(p-rip[i].xy), q=d-t*.85; h+=sin(q*17.)*exp(-q*q*7.)*exp(-t*.9)*rip[i].w; } return h; }
       void main(){ float sd=sdCut(vW.xz); if(sd>.16) discard; vec2 e=vec2(.03,0.); float h=hh(vW.xz); vec2 gr=vec2(hh(vW.xz+e)-h,hh(vW.xz+e.yx)-h)/.03; vec3 n=normalize(vec3(-gr.x*.045,1.,-gr.y*.045)), v=normalize(cameraPosition-vW);
         vec4 uv=vUv; uv.xy+=n.xz*.75*uv.w; vec3 rf=min(texture2DProj(tDiffuse,uv).rgb,vec3(6.)); float f=.05+.95*pow(1.-max(dot(n,v),0.),4.); f=clamp(f*1.25+.14,0.,1.);
         vec3 deep=mix(vec3(.035,.10,.085),vec3(.006,.016,.024),uNight)*(1.+.8*smoothstep(-.9,0.,sd)); vec3 c=mix(deep,rf*vec3(.9,.96,.95),f); vec3 hv=normalize(v+uSunW); c+=uSunC*pow(max(dot(n,hv),0.),420.)*5.;
-        float foam=smoothstep(-.10,.06,sd+.04*vn(vec3(vW.xz*9.,uTime*.5))); c=mix(c,c+vec3(.05),foam); float al=mix(.62,.97,f);
-        if(uIce>0.){ // frozen over: milky blue ice you can just see the koi through, frost at the rim, cracks, and the lines skates leave
-          vec2 q=vW.xz; float nz=vn(vec3(q*1.6,3.))*.6+vn(vec3(q*6.,7.))*.25; vec3 ni=normalize(vec3((vn(vec3(q*3.,1.))-.5)*.03,1.,(vn(vec3(q*3.,9.))-.5)*.03));
-          vec4 u2=vUv; u2.xy+=ni.xz*.3*u2.w; vec3 r2=min(texture2DProj(tDiffuse,u2).rgb,vec3(4.)); float f2=.05+.95*pow(1.-max(dot(ni,v),0.),5.);
-          vec3 ice=mix(vec3(.60,.72,.79),vec3(.13,.18,.26),uNight)*(.85+.3*nz); vec3 ic=mix(c*.55+ice*.55,r2,clamp(f2*.8+.08,0.,1.));
-          float cr=1.-smoothstep(0.,.018,abs(vn(vec3(q*1.9,11.))-.5)); ic=mix(ic,mix(vec3(.86,.93,.97),vec3(.35,.42,.52),uNight),cr*.4);
-          float fr=smoothstep(-.5,.12,sd+.18*vn(vec3(q*5.,2.))); ic=mix(ic,mix(vec3(.92,.94,.97),vec3(.32,.35,.44),uNight),fr*.85);
-          float mk=texture2D(tMarks,vec2((q.x+7.5)/8.4+.5,.5-(q.y-1.5)/10.)).r; ic=mix(ic,mix(vec3(.95,.97,1.),vec3(.45,.5,.6),uNight),mk*.7);
-          ic+=uSunC*pow(max(dot(ni,hv),0.),160.)*1.6; c=mix(c,ic,uIce); al=mix(al,.9,uIce); }
-        gl_FragColor=vec4(c,al); }` } });
-  const rip = [...Array(8)].map(() => new THREE.Vector4(0, 0, -99, 0)); const mk = document.createElement('canvas'); mk.width = mk.height = 1024; const mx = mk.getContext('2d'); mx.fillStyle = '#000'; mx.fillRect(0, 0, 1024, 1024); const tMarks = new THREE.CanvasTexture(mk); tMarks.colorSpace = THREE.NoColorSpace;
-  out.ice = { u: { value: 0 }, ctx: mx, tex: tMarks, at: (x, z) => [((x + 7.5) / 8.4 + .5) * 1024, ((z - 1.5) / 10 + .5) * 1024] }; // the pond freezes in the Christmas edition; skate marks are drawn here
-  Object.assign(W.material.uniforms, { uTime: U.uTime, uNight: U.uNight, uSunC: U.uSunC, uSunW: U.uSunW, rip: { value: rip }, uIce: out.ice.u, tMarks: { value: tMarks } }); W.material.transparent = true; W.material.depthWrite = false; W.rotation.x = -Math.PI / 2; W.position.set(-7.5, -.1, 1.5); g.add(W); out.water = W; let ri = 0; out.ripple = (x, z, k = 1) => rip[ri++ % 8].set(x, z, U.uTime.value, k);
+        float foam=smoothstep(-.10,.06,sd+.04*vn(vec3(vW.xz*9.,uTime*.5))); c=mix(c,c+vec3(.05),foam); gl_FragColor=vec4(c,mix(.62,.97,f)); }` } });
+  const rip = [...Array(8)].map(() => new THREE.Vector4(0, 0, -99, 0)); Object.assign(W.material.uniforms, { uTime: U.uTime, uNight: U.uNight, uSunC: U.uSunC, uSunW: U.uSunW, rip: { value: rip } }); W.material.transparent = true; W.material.depthWrite = false; W.rotation.x = -Math.PI / 2; W.position.set(-7.5, -.1, 1.5); g.add(W); out.water = W; let ri = 0; out.ripple = (x, z, k = 1) => rip[ri++ % 8].set(x, z, U.uTime.value, k);
   const oR = W.onBeforeRender; W.onBeforeRender = function (...a) { if (out.reflect === false) return; moss.visible = false; petals.mesh.visible = false; oR.apply(this, a); moss.visible = true; petals.mesh.visible = true; };
   // koi
   const kg = koiGeo(), kp = kg.attributes.position, pats = [['#f3ece0', '#e0461a'], ['#e65a1e', '#f5e8d8'], ['#f0c24a', '#e89a2a'], ['#f3ece0', '#26211f'], ['#e2401c', '#e2401c']];
