@@ -54,8 +54,8 @@ export function snowman(d) {
   // scarf: a knitted ring at the neck and one end hanging down the front
   if (d.scarf !== 'none') { const m = std('knit-' + d.scarf, { color: KNIT[d.scarf], roughness: .95 }), y = yb + rb * .84 - rh * .04, R = rh * .86;
     const ring = add(new THREE.TorusGeometry(R, .045, 10, 40), m, V(0, y, 0)); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 1, .9);
-    const tail = add(new THREE.BoxGeometry(.1, .3, .03), m, V(.12, y - .17, R + .02)); tail.rotation.set(-.38, 0, .2);
-    for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(.012, .05, .012), m, V(.12 + (i - 1.5) * .024 + .06, y - .33, R + .085)).rotation.set(-.38, 0, .2); }
+    const tp = on(rb, yb, .36, Math.asin(clamp((y - .17 - yb) / rb, -1, 1)), .022), tail = add(new THREE.BoxGeometry(.1, .3, .03), m, tp, tp.clone().add(V(tp.x, tp.y - yb, tp.z))); tail.rotateZ(-.15); // lies on the body's front, not inside it
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(.012, .05, .012), m); f.position.set((i - 1.5) * .024, -.17, 0); f.castShadow = true; tail.add(f); } }
   // arms
   if (d.arms !== 'none') for (const x of [-1, 1]) { const a = new THREE.Group(); a.position.set(x * rb * .86, yb + rb * .2, 0); a.rotation.z = x * -1.05; a.rotation.y = x * -.3; g.add(a);
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(.012, .018, .48, 6).translate(0, .24, 0), wood); stick.castShadow = true; a.add(stick);
