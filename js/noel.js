@@ -171,7 +171,7 @@ export class Noel {
   hitMan(ray) { if (!this.manG || !this.on) return false; const b = new THREE.Box3().setFromObject(this.manG); return ray.ray.intersectsBox(b); }
   // making one
   get spot() { const { x, z } = MAN_AT; return { n: '雪地', z: 'garden', p: [x + .55, 1.7, z + 3.05], l: [x - .05, .25, z - .25], f: 46, yaw: .5, pit: [-.15, .3], zoom: [.7, 1.2], small: 1 }; }
-  get treeSpot() { const p = this.tree.position; return { n: '圣诞树', z: 'garden', p: [p.x - 1.1, 1.35, p.z + 5.6], l: [p.x, 1.3, p.z], f: 62, yaw: .6, pit: [-.2, .35], zoom: [.65, 1.2], small: 1 }; }
+  get treeSpot() { const p = this.tree.position, tall = innerWidth < innerHeight; /* far and high enough that the star and the gifts both stay clear of the buttons */ return { n: '圣诞树', z: 'garden', p: tall ? [p.x - 1.19, 1.8, p.z + 6.05] : [p.x - 1.65, 1.8, p.z + 8.4], l: [p.x, tall ? 1.7 : 1.8, p.z], f: 62, yaw: .6, pit: [-.2, .35], zoom: [.65, 1.2], small: 1 }; }
   get close() { const m = this.man || MAN_AT, h = (this.man?.rb ?? BODY) * 1.8 + (this.man?.rh ?? HEAD) * 2.2; return { n: '雪人', z: 'garden', p: [m.x + .55, h * .78 + .2, m.z + 1.95], l: [m.x, h * .55, m.z], f: 44, yaw: .6, pit: [-.15, .3], zoom: [.6, 1.25], small: 1 }; }
   start(edit) { if (edit && this.man) { this.stage = 'dress'; this.look = { ...DEF, ...this.man }; this.show(); return; } this.stage = 'roll1'; this.show(); this.balls = []; this.ball = null; this.rolled = 0; }
   exit() { if (this.ball) { this.scene.remove(this.ball); this.ball = null; } for (const b of this.balls || []) this.scene.remove(b); this.balls = []; if (this.stage === 'dress' && this.man) { Object.assign(this.man, this.look); this.save(); } this.stage = null; this.drag = false; this.show(); }
